@@ -24,6 +24,7 @@ export function SiteHeader({ items, isSarcastic }: Props) {
   const [open, setOpen] = useState(false);
   const [admin, setAdmin] = useState(false);
   const [active, setActive] = useState<string | null>(null);
+  const menuBtn = useRef<HTMLButtonElement>(null);
   const clicks = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -78,6 +79,16 @@ export function SiteHeader({ items, isSarcastic }: Props) {
     }
   };
 
+  // Escape closes the mobile menu and returns focus to its button.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpen(false); menuBtn.current?.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+
   const toggleTheme = () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
 
   const toggleMode = async () => {
@@ -94,7 +105,7 @@ export function SiteHeader({ items, isSarcastic }: Props) {
   return (
     <>
       <a className="skip" href="#continut">Sari la conținut</a>
-      <div className="notice" role="note">
+      <div className="notice" role="region" aria-label="Portal neoficial">
         <div className="wrap">
           Portal neoficial, creat independent. Site-ul oficial al primăriei este{' '}
           <a href="https://primariabarnova.ro" target="_blank" rel="noopener noreferrer">primariabarnova.ro</a>.
@@ -122,7 +133,7 @@ export function SiteHeader({ items, isSarcastic }: Props) {
             <button type="button" className="btn-icon" onClick={toggleTheme} aria-label={dark ? 'Folosește tema luminoasă' : 'Folosește tema întunecată'}>
               {dark ? <Sun size={20} /> : <Moon size={20} />}
             </button>
-            <button type="button" className="btn-icon menu-btn" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="meniu" aria-label={open ? 'Închide meniul' : 'Deschide meniul'}>
+            <button type="button" ref={menuBtn} className="btn-icon menu-btn" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="meniu" aria-label={open ? 'Închide meniul' : 'Deschide meniul'}>
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>

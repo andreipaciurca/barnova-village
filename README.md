@@ -71,3 +71,25 @@ Acest proiect este construit pentru a oferi cetățenilor acces ușor la informa
 - Doar utilizatorii autentificați pot schimba setările site-ului (`POST /api/v1/settings` returnează 401 altfel). Comutatorul pentru modul sarcastic apare doar după autentificare.
 - Imaginea principală (`public/hero.webp`) se generează cu `node scripts/hero.mjs <imagine>`.
 - Dependențele se actualizează săptămânal prin Dependabot, iar pull request-urile non-majore se îmbină automat doar după ce job-ul `verify` trece.
+
+---
+
+### Admin provisioning (before deploy)
+Admin rights come only from the `admins` table, read through the SQL function `is_admin()`.
+1. **BEFORE deploying**, run `supabase/migrations/20261130_admin_allowlist.sql` in the Supabase SQL editor. Without it the new code cannot find `is_admin()` and nobody can sign in to the admin.
+2. Add the admin emails to the `admins` table (see the migration comments).
+3. Then deploy.
+
+### Environment variables
+- `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL (also added to the CSP `connect-src` at build time).
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY`: public key.
+- `SUPABASE_SERVICE_ROLE_KEY`: server only.
+- `NEXT_PUBLIC_SITE_URL`: canonical URL for sitemap, robots and metadata (default `https://barnova.vercel.app`).
+
+Set `NEXT_PUBLIC_*` at build time: `next.config.ts` generates the security headers then.
+
+### Quarterly sync
+`.github/workflows/quarterly-sync.yml` runs at 04:00 UTC on 1 Jan, Apr, Jul and Oct (or manually). It commits `public/data/leadership.json` only when data changed. If the push is rejected, add `github-actions[bot]` or a PAT to the `master` ruleset bypass list.
+
+### CI
+`ci.yml` (job `verify`): typecheck, unit tests, `npm audit --audit-level=high`, one `npm run build`, then Playwright e2e on that build. Playwright browsers are cached.

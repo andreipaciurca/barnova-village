@@ -12,16 +12,21 @@ export interface CouncilMember {
 export interface AdministrationData {
   mayor: string;
   mayorVerified?: boolean;
+  /** Abbreviation (e.g. 'PNL') when known from leadership.json. */
+  mayorParty?: string;
   viceMayor: string;
   viceMayorVerified?: boolean;
+  viceMayorParty?: string;
   councilMembers: CouncilMember[];
 }
 
 const DEFAULT_DATA: AdministrationData = {
   mayor: 'BALAN MIHAI',
   mayorVerified: true,
+  mayorParty: 'PNL',
   viceMayor: 'Rusu Constantin Lucian',
   viceMayorVerified: true,
+  viceMayorParty: 'PNL',
   councilMembers: [
     { name: 'RUSU CONSTANTIN-LUCIAN', party: 'PNL', isVerified: true },
     { name: 'ACATRINEI FLORIN', party: 'PNL', isVerified: true },
@@ -41,26 +46,78 @@ const DEFAULT_DATA: AdministrationData = {
   ],
 };
 
+const PARTY_ABBREVIATIONS: Record<string, string> = {
+  'PARTIDUL NATIONAL LIBERAL': 'PNL',
+  'PARTIDUL SOCIAL DEMOCRAT': 'PSD',
+  'UNIUNEA SALVATI ROMANIA': 'USR',
+  'PARTIDUL S.O.S. ROMANIA': 'S.O.S. ROMÂNIA',
+  'PARTIDUL VERDE': 'PARTIDUL VERDE',
+  'ALIANTA PENTRU UNIREA ROMANILOR': 'AUR',
+};
+
+const fold = (s: string) =>
+  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ȘŞ]/g, 'S').replace(/[ȚŢ]/g, 'T').toUpperCase().trim();
+
+const nameKey = (s: string) => fold(s).replace(/-/g, ' ').replace(/\s+/g, ' ');
+
+/** Short party label: known full names map to abbreviations; short values pass through. */
+export function abbreviateParty(party: unknown): string | undefined {
+  const v = cleanString(party, 80);
+  if (!v) return undefined;
+  return PARTY_ABBREVIATIONS[fold(v)] ?? v;
+}
+
+function cleanString(v: unknown, max = 200): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const t = v.replace(/\s+/g, ' ').trim();
+  return t ? t.slice(0, max) : undefined;
+}
+
+function asRecord(v: unknown): Record<string, unknown> | undefined {
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
+}
+
+/** Defensive parse: never trusts types in the JSON file; falls back per-field to defaults. */
+export function parseAdministrationData(raw: unknown): AdministrationData {
+  const root = asRecord(raw);
+  if (!root) return DEFAULT_DATA;
+  const primar = asRecord(root.primar);
+  const vice = asRecord(root.viceprimar);
+  const verifiedBec = typeof root.metadata === 'object' && root.metadata !== null
+    && typeof asRecord(root.metadata)?.ultima_actualizare_bec === 'string';
+  const mayorVerified = typeof primar?.bec_voturi === 'number' && primar.bec_voturi > 0;
+
+  const members: CouncilMember[] = Array.isArray(root.consiliu_local)
+    ? root.consiliu_local.flatMap((m): CouncilMember[] => {
+        const r = asRecord(m);
+        const name = cleanString(r?.nume);
+        if (!name) return [];
+        return [{ name, party: abbreviateParty(r?.partid) ?? 'N/A', isVerified: verifiedBec }];
+      })
+    : [];
+
+  const mayor = cleanString(primar?.nume);
+  const viceMayor = cleanString(vice?.nume);
+  const mayorParty = abbreviateParty(primar?.partid);
+  const viceMayorParty = abbreviateParty(vice?.partid)
+    ?? (viceMayor ? members.find((m) => nameKey(m.name) === nameKey(viceMayor))?.party : undefined);
+
+  return {
+    mayor: mayor ?? DEFAULT_DATA.mayor,
+    mayorVerified,
+    mayorParty: mayor ? mayorParty : DEFAULT_DATA.mayorParty,
+    viceMayor: viceMayor ?? DEFAULT_DATA.viceMayor,
+    viceMayorVerified: mayorVerified,
+    viceMayorParty: viceMayor ? viceMayorParty : DEFAULT_DATA.viceMayorParty,
+    councilMembers: members.length > 0 ? members : DEFAULT_DATA.councilMembers,
+  };
+}
+
 export const getAdministrationData = cache(async function (): Promise<AdministrationData> {
   try {
     const dataPath = path.join(process.cwd(), 'public/data/leadership.json');
-    if (fs.existsSync(dataPath)) {
-      const fileContent = fs.readFileSync(dataPath, 'utf8');
-      const data = JSON.parse(fileContent);
-      
-      return {
-        mayor: data.primar?.nume || DEFAULT_DATA.mayor,
-        mayorVerified: !!data.primar?.bec_voturi,
-        viceMayor: data.viceprimar?.nume || DEFAULT_DATA.viceMayor,
-        viceMayorVerified: !!data.primar?.bec_voturi, // If mayor is verified from BEC, we assume the structure is synced
-        councilMembers: data.consiliu_local?.map((m: any) => ({
-          name: m.nume,
-          party: m.partid,
-          isVerified: !!data.metadata?.ultima_actualizare_bec
-        })) || DEFAULT_DATA.councilMembers
-      };
-    }
-    return DEFAULT_DATA;
+    if (!fs.existsSync(dataPath)) return DEFAULT_DATA;
+    return parseAdministrationData(JSON.parse(fs.readFileSync(dataPath, 'utf8')));
   } catch (error) {
     console.error('Error reading administration data:', error);
     return DEFAULT_DATA;

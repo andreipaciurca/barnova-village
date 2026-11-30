@@ -1,52 +1,52 @@
-const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
+const { safeGet } = require('./lib/http');
+const { ALLOWED_SOURCE_HOSTS, cleanText } = require('./lib/leadership-parse');
 
 const WP_API_URL = 'https://primariabarnova.ro/wp-json/wp/v2';
+const MAX_PAGES = 2;
 
-async function fetchAllPosts() {
-  let posts = [];
-  let page = 1;
-  let totalPages = 1;
-
-  console.log('Fetching posts from Bârnova Website...');
-
-  try {
-    const response = await axios.get(`${WP_API_URL}/posts`, {
-      params: {
-        per_page: 10,
-        page: page
-      }
-    });
-
-    totalPages = parseInt(response.headers['x-wp-totalpages'], 10) || 1;
-    posts = response.data;
-
-    console.log(`Fetched page ${page} of ${totalPages}`);
-
-    // Limit for POC: fetch first 2 pages
-    while (page < Math.min(totalPages, 2)) {
-      page++;
-      const nextResponse = await axios.get(`${WP_API_URL}/posts`, {
-        params: {
-          per_page: 10,
-          page: page
-        }
-      });
-      posts = posts.concat(nextResponse.data);
-      console.log(`Fetched page ${page} of ${totalPages}`);
-    }
-
-    const dataPath = path.join(__dirname, '../data/posts.json');
-    if (!fs.existsSync(path.join(__dirname, '../data'))) {
-        fs.mkdirSync(path.join(__dirname, '../data'));
-    }
-    fs.writeFileSync(dataPath, JSON.stringify(posts, null, 2));
-    console.log(`Successfully saved ${posts.length} posts to ${dataPath}`);
-
-  } catch (error) {
-    console.error('Error fetching data:', error.message);
-  }
+/** Keep only known fields; strip HTML from title/excerpt; reject malformed items. */
+function sanitizePost(p) {
+  if (!p || typeof p !== 'object') return null;
+  const id = Number(p.id);
+  const slug = typeof p.slug === 'string' && /^[a-z0-9%-]{1,200}$/i.test(p.slug) ? p.slug : null;
+  const title = cleanText(p.title && p.title.rendered, 300);
+  if (!Number.isInteger(id) || !slug || !title || Number.isNaN(Date.parse(p.date))) return null;
+  return {
+    id, slug, title, date: p.date,
+    excerpt: cleanText(p.excerpt && p.excerpt.rendered, 1000),
+    content: cleanText(p.content && p.content.rendered, 20000),
+  };
 }
 
-fetchAllPosts();
+async function main() {
+  console.log('Fetching posts from Bârnova website...');
+  let posts = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const res = await safeGet(`${WP_API_URL}/posts?per_page=10&page=${page}`, ALLOWED_SOURCE_HOSTS);
+    if (!Array.isArray(res.data)) throw new Error('Unexpected response shape (not an array)');
+    posts = posts.concat(res.data);
+    const total = parseInt(res.headers['x-wp-totalpages'], 10) || 1;
+    if (page >= total) break;
+  }
+  const clean = posts.map(sanitizePost).filter(Boolean);
+  if (clean.length === 0) throw new Error('No valid posts; keeping last good data/posts.json');
+
+  const dir = path.join(__dirname, '../data');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'posts.json');
+  const next = JSON.stringify(clean, null, 2) + '\n';
+  if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === next) {
+    console.log('No changes; posts.json untouched.');
+    return;
+  }
+  fs.writeFileSync(`${file}.tmp`, next);
+  fs.renameSync(`${file}.tmp`, file);
+  console.log(`Saved ${clean.length} posts to ${file}`);
+}
+
+if (require.main === module) {
+  main().catch((e) => { console.error('scrape-data FAILED:', e.message); process.exit(1); });
+}
+module.exports = { sanitizePost };

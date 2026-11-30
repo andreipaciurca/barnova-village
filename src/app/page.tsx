@@ -35,6 +35,28 @@ export default async function Home() {
     parties.set(member.party, [...(parties.get(member.party) ?? []), titleCase(member.name)]);
   }
 
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        name: 'Comuna Bârnova, portal neoficial',
+        inLanguage: 'ro',
+        description: 'Portal neoficial, creat independent. Nu este site-ul oficial al primăriei.',
+      },
+      {
+        '@type': 'GovernmentOrganization',
+        name: 'Primăria Comunei Bârnova',
+        description: 'Autoritatea publică locală a comunei Bârnova, județul Iași. Acest portal este neoficial; site-ul oficial este primariabarnova.ro.',
+        url: CONTACT.officialSite,
+        telephone: CONTACT.phone,
+        email: CONTACT.email,
+        address: { '@type': 'PostalAddress', streetAddress: 'Str. Nicolae Titulescu nr. 10', addressLocality: 'Bârnova', addressRegion: 'Iași', addressCountry: 'RO' },
+      },
+    ],
+  };
+
   const budget = [
     { label: t.stats.investments, value: stats.budget.investments },
     { label: t.stats.salaries, value: stats.budget.salaries },
@@ -50,6 +72,7 @@ export default async function Home() {
 
   return (
     <div className="site">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <SiteHeader items={navItems(t)} isSarcastic={isSarcastic} />
 
       <main id="continut">
@@ -66,7 +89,7 @@ export default async function Home() {
               </ul>
             </div>
             <figure className="photo">
-              <Image src="/hero.webp" alt="Clădirea primăriei Bârnova, văzută printre copaci" width={948} height={602} priority sizes="(max-width: 52rem) 100vw, 40vw" />
+              <Image src="/hero.webp" alt="Clădirea primăriei Bârnova, văzută printre copaci" width={800} height={508} priority sizes="(max-width: 52rem) 100vw, 40vw" />
               <figcaption>Sediul primăriei, în ilustrare stilizată.</figcaption>
             </figure>
           </div>
@@ -137,8 +160,8 @@ export default async function Home() {
             <h2 id="h-conducere">{t.governance.title}</h2>
             <p className="lede">{t.governance.subtitle}</p>
             <dl className="lead">
-              <div><dt>{t.base.features.governance.mayor}</dt><dd>{titleCase(admin.mayor)}<small>PNL</small></dd></div>
-              <div><dt>{t.base.features.governance.viceMayor}</dt><dd>{titleCase(admin.viceMayor)}<small>PNL</small></dd></div>
+              <div><dt>{t.base.features.governance.mayor}</dt><dd>{titleCase(admin.mayor)}{admin.mayorParty && <small>{admin.mayorParty}</small>}</dd></div>
+              <div><dt>{t.base.features.governance.viceMayor}</dt><dd>{titleCase(admin.viceMayor)}{admin.viceMayorParty && <small>{admin.viceMayorParty}</small>}</dd></div>
             </dl>
             <div className="council">
               <h3>{t.base.features.governance.council}</h3>

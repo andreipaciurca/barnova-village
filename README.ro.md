@@ -156,3 +156,30 @@ Pentru a depana problemele în producție, accesați:
 
 ---
 *Creat pentru o comunitate mai bună.*
+
+## Provizionare admin (înainte de deploy)
+
+Drepturile de admin vin exclusiv din tabelul `admins`, citit prin funcția SQL `is_admin()`. Un utilizator autentificat care nu e în tabel nu are acces la `/admin/*`.
+
+1. **ÎNAINTE de deploy**, rulați `supabase/migrations/20261130_admin_allowlist.sql` în `SQL Editor` din Supabase. Fără ea, codul nou nu găsește `is_admin()` și nimeni nu mai poate intra în admin.
+2. Adăugați adresele administratorilor în tabelul `admins` (instrucțiunile sunt în comentariile migrării).
+3. Abia apoi faceți deploy.
+
+## Variabile de mediu
+
+| Variabilă | Rol |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL-ul proiectului Supabase (intră și în `connect-src` din CSP, la build) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` sau `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY` | cheia publică |
+| `SUPABASE_SERVICE_ROLE_KEY` | doar pe server, niciodată în browser |
+| `NEXT_PUBLIC_SITE_URL` | URL canonic (sitemap, robots, metadate); implicit `https://barnova.vercel.app` |
+
+Variabilele `NEXT_PUBLIC_*` trebuie setate la build: antetele de securitate (`next.config.ts`) se generează atunci.
+
+## Sincronizare trimestrială
+
+`.github/workflows/quarterly-sync.yml` rulează la 04:00 UTC pe 1 ian, apr, iul și oct (sau manual, din `Actions`). Rulează `scrape:leadership` și `fetch:bec` și face commit în `public/data/leadership.json` doar dacă datele s-au schimbat. Dacă `git push` este respins, adăugați `github-actions[bot]` (sau un PAT) la lista de bypass a ruleset-ului de pe `master`.
+
+## CI
+
+`.github/workflows/ci.yml` (job `verify`, necesar pentru auto-merge Dependabot): `tsc --noEmit`, `npm test`, `npm audit --audit-level=high`, `npm run build` (o singură dată), apoi teste e2e Playwright (Chromium, Firefox, WebKit) pe build-ul existent. Browserele Playwright sunt puse în cache. Rularea locală a e2e: `npm run test:e2e` (face build singur).

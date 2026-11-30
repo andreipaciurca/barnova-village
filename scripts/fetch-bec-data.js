@@ -1,128 +1,108 @@
-const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
+const { safeGet } = require('./lib/http');
+const { stable, cleanText } = require('./lib/leadership-parse');
 const BEC_FALLBACK = require('./bec-reference-data');
 
 /**
- * Fetches and validates election data from BEC (Biroul Electoral Central) via AEP API.
- * Syncs the results with leadership.json to ensure data accuracy.
+ * Syncs BEC (AEP) election results into public/data/leadership.json.
+ * Falls back to validated reference data if the live API is unavailable.
+ * `metadata.ultima_actualizare_bec` only changes when the data itself changes.
  */
-
-// Codes for Bârnova, Iași
+const BEC_HOSTS = ['prezenta.roaep.ro'];
 const COUNTY_CODE = '24'; // Iași
 const ELECTION_TYPE = 'locale';
-let ELECTION_DATE = '09062024';
+const LEADERSHIP_PATH = path.join(__dirname, '../public/data/leadership.json');
 
-/**
- * Dynamically determines the latest election date/ID.
- * Useful for future elections (e.g., 2028).
- */
-async function findLatestElectionDate() {
-  console.log('Checking for newer election data...');
-  // In a real environment, we could fetch an index.json from AEP if they exposed a consistent one.
-  // Currently, we predict based on year or use known IDs.
-  
-  const currentYear = new Date().getFullYear();
-  if (currentYear >= 2028) {
-      return '2028'; // Placeholder for future 2028 elections
-  }
-  return '09062024'; // Default to latest known major local elections
+function latestElectionDate() {
+  return new Date().getFullYear() >= 2028 ? '2028' : '09062024';
 }
 
-/**
- * Fetches JSON results from AEP's "prezenta.roaep.ro" portal.
- */
-async function fetchBecData(functionCode, date) {
-  const baseUrl = `https://prezenta.roaep.ro/${ELECTION_TYPE}${date}/data/json/sicm`;
-  const url = `${baseUrl}/results/result-local-${functionCode === 'p' ? 'mayor' : 'council'}-${COUNTY_CODE}.json`;
-  const headers = {
-    'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-    'Accept': 'application/json, text/plain, */*',
-    'Referer': `https://prezenta.roaep.ro/${ELECTION_TYPE}${date}/pv/romania/results`
-  };
-
+async function fetchBecData(kind, date) {
+  const url = `https://prezenta.roaep.ro/${ELECTION_TYPE}${date}/data/json/sicm/results/result-local-${kind === 'p' ? 'mayor' : 'council'}-${COUNTY_CODE}.json`;
   try {
-    const response = await axios.get(url, { headers, timeout: 5000 });
-    // Check if we got redirected to a 404/HTML page
-    if (typeof response.data === 'string' && response.data.trim().startsWith('<!DOCTYPE html>')) {
-      return null;
-    }
-    return response.data;
-  } catch (error) {
+    const res = await safeGet(url, BEC_HOSTS, {
+      headers: { Accept: 'application/json', 'User-Agent': 'barnova-village-sync/1.0' },
+    });
+    return Array.isArray(res.data) ? res.data : null; // HTML 404 pages arrive as strings
+  } catch (e) {
+    console.warn(`BEC fetch failed (${kind}): ${e.message}`);
     return null;
   }
 }
 
+/** Returns validated { winner, votes, percentage } for Bârnova or null. */
+function extractMayor(data) {
+  if (!Array.isArray(data)) return null;
+  const row = data.find((i) => i && typeof i.uat_name === 'string' && /b[iî]rnova|barnova/i.test(i.uat_name));
+  if (!row || !Array.isArray(row.candidates)) return null;
+  const cands = row.candidates
+    .filter((c) => c && typeof c.candidate_name === 'string' && Number.isFinite(Number(c.votes)))
+    .map((c) => ({ name: cleanText(c.candidate_name, 100), votes: Number(c.votes), pct: Number(c.votes_percentage) }))
+    .sort((a, b) => b.votes - a.votes);
+  if (!cands.length || !cands[0].name || cands[0].votes <= 0) return null;
+  return { winner: cands[0].name, votes: cands[0].votes, percentage: Number.isFinite(cands[0].pct) ? cands[0].pct : null };
+}
+
 async function main() {
-  ELECTION_DATE = await findLatestElectionDate();
-  console.log(`--- Fetching/Validating BEC Data for Bârnova (${ELECTION_TYPE} ${ELECTION_DATE}) ---`);
+  const date = latestElectionDate();
+  console.log(`Fetching/validating BEC data for Bârnova (${ELECTION_TYPE}${date})`);
+  const finalData = JSON.parse(JSON.stringify(BEC_FALLBACK));
 
-  // Try to fetch live data
-  let mayorData = await fetchBecData('p', ELECTION_DATE);
-  let councilData = await fetchBecData('cl', ELECTION_DATE);
-  let finalData = { ...BEC_FALLBACK };
-
-  if (mayorData && councilData) {
-    console.log('Live AEP data received. Extracting Bârnova-specific results...');
-    const findBarnova = (data) => {
-      if (Array.isArray(data)) {
-        return data.find(item => 
-          (item.uat_name && (item.uat_name.toLowerCase().includes('bîrnova') || item.uat_name.toLowerCase().includes('barnova')))
-        );
+  const [mayorRaw, councilRaw] = [await fetchBecData('p', date), await fetchBecData('cl', date)];
+  if (mayorRaw && councilRaw) {
+    const live = extractMayor(mayorRaw);
+    if (live && live.percentage !== null) {
+      if (live.winner.toLowerCase() !== finalData.primar.winner.toLowerCase()) {
+        // Party is not guaranteed in the live payload; do not pair a new winner with the old party.
+        throw new Error(`Live winner "${live.winner}" differs from reference "${finalData.primar.winner}"; update scripts/bec-reference-data.js manually.`);
       }
-      return null;
-    };
-
-    const barnovaMayor = findBarnova(mayorData);
-    if (barnovaMayor) {
-      console.log('Updating with live data from AEP.');
-      const winner = barnovaMayor.candidates.sort((a, b) => b.votes - a.votes)[0];
-      finalData.primar.winner = winner.candidate_name;
-      finalData.primar.votes = winner.votes;
-      finalData.primar.percentage = winner.votes_percentage;
+      finalData.primar.votes = live.votes;
+      finalData.primar.percentage = live.percentage;
+      console.log('Applied live AEP mayor results.');
+    } else {
+      console.log('Live payload had no usable Bârnova mayor row; using reference data.');
     }
   } else {
-    console.log(`Using validated BEC fallback data for ${ELECTION_DATE} (Live API restricted or unavailable).`);
+    console.log('Live API unavailable; using validated reference data.');
   }
 
-  // Load existing leadership data to update it
-  const leadershipPath = path.join(__dirname, '../public/data/leadership.json');
-  let leadership = {};
-  if (fs.existsSync(leadershipPath)) {
-    leadership = JSON.parse(fs.readFileSync(leadershipPath, 'utf8'));
+  if (!finalData.primar.winner || !Array.isArray(finalData.consiliu_local.members) || finalData.consiliu_local.members.length < 5) {
+    throw new Error('Reference BEC data malformed');
   }
 
-  // Source traceability metadata
-  leadership.metadata = {
-      ultima_actualizare_bec: new Date().toISOString(),
-      sursa_bec_id: `${ELECTION_TYPE}${ELECTION_DATE}`
-  };
+  let leadership;
+  try {
+    leadership = JSON.parse(fs.readFileSync(LEADERSHIP_PATH, 'utf8'));
+  } catch (e) {
+    throw new Error(`Cannot read existing leadership.json (${e.message}); refusing to create from BEC data alone`);
+  }
+  const before = stable(leadership);
 
-  // Sync Mayor data
-  leadership.primar = {
+  const next = { ...leadership };
+  next.primar = {
+    ...(leadership.primar || {}),
     nume: finalData.primar.winner,
     partid: finalData.primar.party,
     bec_voturi: finalData.primar.votes,
-    bec_procent: finalData.primar.percentage + '%'
+    bec_procent: finalData.primar.percentage + '%',
   };
-
-  // Sync Local Council members according to validated mandates
-  leadership.consiliu_local = finalData.consiliu_local.members.map(m => ({
-    nume: m.name,
-    partid: m.party
+  next.consiliu_local = finalData.consiliu_local.members.map((m) => ({ nume: m.name, partid: m.party }));
+  next.bec_rezultate_partide = finalData.consiliu_local.parties.map((p) => ({
+    partid: p.party, voturi: p.votes, procent: p.percentage + '%', mandate: p.mandates,
   }));
+  const sursa = `${ELECTION_TYPE}${date}`;
+  const prevMeta = leadership.metadata || {};
+  next.metadata = { ultima_actualizare_bec: prevMeta.ultima_actualizare_bec, sursa_bec_id: sursa };
 
-  // Add party statistics for transparency
-  leadership.bec_rezultate_partide = finalData.consiliu_local.parties.map(p => ({
-    partid: p.party,
-    voturi: p.votes,
-    procent: p.percentage + '%',
-    mandate: p.mandates
-  }));
-
-  // Save the synchronized data
-  fs.writeFileSync(leadershipPath, JSON.stringify(leadership, null, 2));
-  console.log('leadership.json has been updated and validated with official BEC data.');
+  if (stable({ ...next, metadata: prevMeta }) === before && prevMeta.sursa_bec_id === sursa) {
+    console.log('BEC data unchanged; leadership.json untouched.');
+    return;
+  }
+  next.metadata.ultima_actualizare_bec = new Date().toISOString();
+  fs.writeFileSync(`${LEADERSHIP_PATH}.tmp`, stable(next) + '\n');
+  fs.renameSync(`${LEADERSHIP_PATH}.tmp`, LEADERSHIP_PATH);
+  console.log('leadership.json updated with BEC data.');
 }
 
-main();
+main().catch((e) => { console.error('fetch-bec-data FAILED:', e.message); process.exit(1); });

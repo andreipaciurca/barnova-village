@@ -223,8 +223,8 @@ export const translations = {
       },
       users: {
         title: 'Gestionare Utilizatori',
-        subtitle: 'Vizualizează și gestionează conturile cu acces administrativ.',
-        current_user: 'Utilizator Curent',
+        subtitle: 'Contul tău de administrator. Accesul se acordă prin tabelul admins.',
+        current_user: 'Contul curent',
         email: 'Email',
         role: 'Rol',
         last_login: 'Ultima autentificare',

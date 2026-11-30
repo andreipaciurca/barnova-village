@@ -6,7 +6,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: '100%',
-  reporter: 'html',
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'html',
   use: {
     baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
@@ -26,7 +26,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run build && npm run start',
+    // CI builds in its own step; locally the server builds first.
+    command: process.env.CI ? 'npm run start' : 'npm run build && npm run start',
     timeout: 240_000,
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,

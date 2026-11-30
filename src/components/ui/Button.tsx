@@ -14,25 +14,26 @@ export function Button({
   children, 
   ...props 
 }: ButtonProps) {
-  const baseStyles = 'inline-flex items-center justify-center whitespace-nowrap rounded-2xl text-sm font-bold ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] transform-gpu';
+  const baseStyles = 'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60';
   
   const variants = {
-    primary: 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20',
+    primary: 'bg-primary text-primary-foreground hover:bg-primary/90',
     secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
     ghost: 'hover:bg-accent hover:text-accent-foreground',
-    outline: 'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
+    outline: 'border border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground',
   };
   
   const sizes = {
-    sm: 'h-9 px-4 text-xs',
+    sm: 'h-11 px-4 text-sm',
     md: 'h-11 px-8',
-    lg: 'h-14 px-10 text-base',
-    xl: 'h-16 px-12 text-lg',
-    icon: 'h-10 w-10',
+    lg: 'h-12 px-8 text-base',
+    xl: 'h-14 px-10 text-lg',
+    icon: 'h-11 w-11',
   };
 
   return (
     <button 
+      type={props.type ?? 'button'}
       className={cn(baseStyles, variants[variant], sizes[size], className)}
       {...props}
     >

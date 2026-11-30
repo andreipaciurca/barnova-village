@@ -1,158 +1,189 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useEffect, useMemo, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
+import { Loader2, Pencil, PlusCircle, Trash2 } from 'lucide-react'
 import { getBrowserService } from '@/lib/supabase/services.client'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { 
-  FileText, 
-  PlusCircle,
-  Pencil,
-  Trash2,
-  Calendar,
-  ChevronLeft,
-  Search,
-  Filter,
-  Loader2
-} from 'lucide-react'
-import Link from 'next/link'
+import { AdminShell } from '@/components/ui/AdminShell'
+import { Notice, LiveRegion } from '@/components/ui/Notice'
+import { PostStatus } from '@/components/ui/PostStatus'
+import { inputCls, labelCls } from '@/components/ui/form'
 
 export const dynamic = 'force-dynamic'
 
-export default function AdminPosts() {
+const REFRESH_NOTE = 'Pagina publică se actualizează în cel mult 60 de secunde.'
+
+function PostsContent() {
+  const [posts, setPosts] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState<string | null>(null)
+  const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
   const router = useRouter()
+  const params = useSearchParams()
   const service = getBrowserService()
+  const saved = params.get('saved')
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Ești sigur că vrei să ștergi această postare?')) return
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const s = await service.getAllPosts()
+        if (!cancelled) setPosts(s)
+      } catch {
+        if (!cancelled) setLoadError('Nu s-au putut încărca postările. Reîncarcă pagina.')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [service])
 
+  const handleDelete = async (id: string, title: string) => {
+    if (isDeleting) return
+    if (!confirm(`Ștergi postarea „${title}”? Acțiunea nu poate fi anulată.`)) return
     setIsDeleting(id)
+    setMessage(null)
     try {
       const { error } = await service.deletePost(id)
       if (error) {
-        alert('Eroare la ștergere: ' + error.message)
+        setMessage({ kind: 'error', text: 'Eroare la ștergere: ' + error.message })
       } else {
+        setPosts((p) => p.filter((x) => x.id !== id))
+        setMessage({ kind: 'success', text: `Postarea a fost ștearsă. ${REFRESH_NOTE}` })
         router.refresh()
       }
-    } catch (err) {
-      console.error('Delete error:', err)
-      alert('Eroare neașteptată la ștergere.')
+    } catch {
+      setMessage({ kind: 'error', text: 'Eroare neașteptată la ștergere.' })
     } finally {
       setIsDeleting(null)
     }
   }
 
-  const [posts, setPosts] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return posts.filter(
+      (p) =>
+        (statusFilter === 'all' || p.status === statusFilter) &&
+        (!q || String(p.title ?? '').toLowerCase().includes(q) || String(p.slug ?? '').toLowerCase().includes(q)),
+    )
+  }, [posts, query, statusFilter])
 
-  useEffect(() => {
-    async function loadPosts() {
-      const s = await service.getAllPosts()
-      setPosts(s)
-      setLoading(false)
-    }
-    loadPosts()
-  }, [service])
+  const th = 'px-4 py-3 text-left text-sm font-semibold text-muted-foreground'
 
   return (
-    <div className="min-h-screen bg-muted/10 p-6 lg:p-12">
-      <div className="max-w-7xl mx-auto">
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
-          <div className="flex items-center gap-6">
-            <Link href="/admin/dashboard">
-              <Button variant="outline" size="icon" className="w-12 h-12 rounded-xl border-border/50 bg-background/50">
-                <ChevronLeft className="w-6 h-6" />
-              </Button>
-            </Link>
-            <div>
-              <h1 className="text-4xl font-black tracking-tight mb-2">Postări & Știri</h1>
-              <p className="text-muted-foreground font-semibold">Gestionează tot conținutul publicat pe site.</p>
-            </div>
+    <AdminShell active="posts">
+      <div className="mx-auto max-w-6xl">
+        <header className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Postări & Știri</h1>
+            <p className="text-muted-foreground">Gestionează tot conținutul publicat pe site.</p>
           </div>
-          <Link href="/admin/posts/new">
-            <Button className="rounded-2xl font-black gap-2 h-14 px-8 shadow-xl shadow-primary/20">
-              <PlusCircle className="w-5 h-5" />
-              Adaugă Postare
-            </Button>
+          <Link
+            href="/admin/posts/new"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground ring-offset-background hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <PlusCircle className="h-5 w-5" aria-hidden="true" />
+            Adaugă Postare
           </Link>
         </header>
 
-        {/* Filters and Search */}
-        <div className="flex flex-col md:flex-row gap-4 mb-8">
-          <div className="relative flex-grow">
-            <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <input 
-              type="text" 
-              placeholder="Caută postări..." 
-              className="w-full pl-14 pr-6 py-4 rounded-2xl bg-background border-none shadow-sm focus:ring-2 focus:ring-primary/50 font-semibold"
+        <LiveRegion>
+          {message ? (
+            <Notice kind={message.kind} className="mb-6">{message.text}</Notice>
+          ) : saved ? (
+            <Notice kind="success" className="mb-6">
+              {saved === 'updated' ? 'Postarea a fost actualizată.' : 'Postarea a fost creată.'} {REFRESH_NOTE}
+            </Notice>
+          ) : null}
+          {loadError ? <Notice kind="error" className="mb-6">{loadError}</Notice> : null}
+        </LiveRegion>
+
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3" role="search">
+          <div className="sm:col-span-2">
+            <label htmlFor="post-search" className={labelCls}>Caută după titlu sau slug</label>
+            <input
+              id="post-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className={inputCls}
             />
           </div>
-          <Button variant="outline" className="rounded-2xl h-14 px-6 gap-2 border-border/50 bg-background">
-            <Filter className="w-5 h-5" />
-            Filtrează
-          </Button>
+          <div>
+            <label htmlFor="post-filter" className={labelCls}>Status</label>
+            <select id="post-filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={inputCls}>
+              <option value="all">Toate</option>
+              <option value="published">Publicat</option>
+              <option value="draft">Draft</option>
+              <option value="archived">Arhivat</option>
+            </select>
+          </div>
         </div>
 
-        <Card className="rounded-[3rem] border-none shadow-2xl shadow-primary/5 overflow-hidden bg-background">
+        <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-muted/30 border-b border-border/50">
-                  <th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Titlu</th>
-                  <th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Slug</th>
-                  <th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-center">Status</th>
-                  <th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Dată</th>
-                  <th className="px-10 py-6 text-[10px] font-black uppercase tracking-widest text-muted-foreground text-right">Acțiuni</th>
+            <table className="w-full border-collapse">
+              <caption className="sr-only">Lista postărilor</caption>
+              <thead className="border-b border-border bg-muted">
+                <tr>
+                  <th scope="col" className={th}>Titlu</th>
+                  <th scope="col" className={th}>Slug</th>
+                  <th scope="col" className={th}>Status</th>
+                  <th scope="col" className={th}>Dată</th>
+                  <th scope="col" className={`${th} text-right`}>Acțiuni</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/50">
-                {posts && posts.length > 0 ? (
-                  posts.map((post) => (
-                    <tr key={post.id} className="hover:bg-muted/20 transition-colors group">
-                      <td className="px-10 py-6">
-                        <div className="font-bold text-lg group-hover:text-primary transition-colors">{post.title}</div>
-                        <div className="text-xs text-muted-foreground line-clamp-1 max-w-xs">{post.excerpt || 'Fără descriere'}</div>
+              <tbody className="divide-y divide-border">
+                {loading ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
+                      <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" aria-hidden="true" />
+                      Se încarcă...
+                    </td>
+                  </tr>
+                ) : visible.length > 0 ? (
+                  visible.map((post) => (
+                    <tr key={post.id}>
+                      <td className="px-4 py-3">
+                        <div className="font-semibold">{post.title}</div>
+                        <div className="line-clamp-1 max-w-xs text-sm text-muted-foreground">{post.excerpt || 'Fără rezumat'}</div>
                       </td>
-                      <td className="px-10 py-6">
-                        <code className="text-xs bg-muted px-2 py-1 rounded-md text-muted-foreground">/{post.slug}</code>
+                      <td className="px-4 py-3">
+                        <code className="text-sm">/{post.slug}</code>
                       </td>
-                      <td className="px-10 py-6 text-center">
-                        <span className={cn(
-                          "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest inline-block",
-                          post.status === 'published' ? "bg-emerald-500/10 text-emerald-600" : 
-                          post.status === 'draft' ? "bg-amber-500/10 text-amber-600" : 
-                          "bg-slate-500/10 text-slate-600"
-                        )}>
-                          {post.status === 'published' ? 'Publicat' : 
-                           post.status === 'draft' ? 'Draft' : 'Arhivat'}
-                        </span>
+                      <td className="px-4 py-3"><PostStatus status={post.status} /></td>
+                      <td className="whitespace-nowrap px-4 py-3 text-sm text-muted-foreground">
+                        {post.created_at ? new Date(post.created_at).toLocaleDateString('ro-RO') : '—'}
                       </td>
-                      <td className="px-10 py-6">
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
-                          <Calendar className="w-4 h-4" />
-                          {new Date(post.created_at).toLocaleDateString('ro-RO')}
-                        </div>
-                      </td>
-                      <td className="px-10 py-6 text-right">
+                      <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-2">
-                          <Link href={`/admin/posts/edit/${post.id}`}>
-                            <Button variant="outline" size="icon" className="w-12 h-12 rounded-xl border-border/50 hover:bg-primary/10 hover:text-primary hover:border-primary/20 transition-all">
-                              <Pencil className="w-5 h-5" />
-                            </Button>
+                          <Link
+                            href={`/admin/posts/edit/${post.id}`}
+                            aria-label={`Editează: ${post.title}`}
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-input bg-background text-foreground ring-offset-background hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                          >
+                            <Pencil className="h-5 w-5" aria-hidden="true" />
                           </Link>
-                          <Button 
-                            variant="outline" 
-                            size="icon" 
-                            className="w-12 h-12 rounded-xl border-border/50 text-destructive hover:bg-destructive/10 hover:border-destructive/20 transition-all"
-                            onClick={() => handleDelete(post.id)}
-                            disabled={isDeleting === post.id}
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="text-destructive"
+                            aria-label={`Șterge: ${post.title}`}
+                            onClick={() => handleDelete(post.id, post.title)}
+                            disabled={isDeleting !== null}
                           >
                             {isDeleting === post.id ? (
-                              <Loader2 className="w-5 h-5 animate-spin" />
+                              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                             ) : (
-                              <Trash2 className="w-5 h-5" />
+                              <Trash2 className="h-5 w-5" aria-hidden="true" />
                             )}
                           </Button>
                         </div>
@@ -161,14 +192,8 @@ export default function AdminPosts() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={5} className="px-10 py-20 text-center">
-                      <div className="flex flex-col items-center gap-4 text-muted-foreground">
-                        <FileText className="w-12 h-12 opacity-20" />
-                        <p className="font-bold">Nu există postări încă.</p>
-                        <Link href="/admin/posts/new">
-                          <Button variant="outline" className="rounded-xl font-bold">Creează prima postare</Button>
-                        </Link>
-                      </div>
+                    <td colSpan={5} className="px-4 py-12 text-center text-muted-foreground">
+                      {posts.length === 0 ? 'Nu există postări încă.' : 'Nicio postare nu corespunde filtrelor.'}
                     </td>
                   </tr>
                 )}
@@ -177,10 +202,14 @@ export default function AdminPosts() {
           </div>
         </Card>
       </div>
-    </div>
+    </AdminShell>
   )
 }
 
-function cn(...inputs: any[]) {
-  return inputs.filter(Boolean).join(' ')
+export default function AdminPosts() {
+  return (
+    <Suspense fallback={null}>
+      <PostsContent />
+    </Suspense>
+  )
 }

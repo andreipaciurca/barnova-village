@@ -3,23 +3,17 @@
 import React, { useEffect, useState } from 'react';
 import { translations } from '@/lib/i18n';
 
+/** Page h1. Renders the neutral title until mounted so server and client markup match. */
 export function DynamicGreeting() {
-  const [greeting, setGreeting] = useState('');
   const t = translations.ro.admin.dashboard;
+  const [greeting, setGreeting] = useState<string>(t.title);
 
   useEffect(() => {
     const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) {
-      setGreeting(t.greeting_morning);
-    } else if (hour >= 12 && hour < 18) {
-      setGreeting(t.greeting_day);
-    } else {
-      setGreeting(t.greeting_evening);
-    }
+    if (hour >= 5 && hour < 12) setGreeting(t.greeting_morning);
+    else if (hour >= 12 && hour < 18) setGreeting(t.greeting_day);
+    else setGreeting(t.greeting_evening);
   }, [t]);
 
-  // Default while mounting
-  if (!greeting) return <h2 className="text-4xl font-black tracking-tight mb-2">...</h2>;
-
-  return <h2 className="text-4xl font-black tracking-tight mb-2">{greeting}</h2>;
+  return <h1 className="mb-1 text-3xl font-bold tracking-tight">{greeting}</h1>;
 }

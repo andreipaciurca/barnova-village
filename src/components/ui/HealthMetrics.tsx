@@ -2,57 +2,52 @@
 
 import React, { useEffect, useState } from 'react';
 import { translations } from '@/lib/i18n';
-import { Activity, Database, Zap } from 'lucide-react';
+import { Activity, FileText } from 'lucide-react';
 import { Card } from './Card';
 
+interface HealthSummary {
+  status?: string;
+  postsCount?: number;
+}
+
 export function HealthMetrics() {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<HealthSummary | null>(null);
+  const [failed, setFailed] = useState(false);
   const t = translations.ro.admin.dashboard.stats;
 
   useEffect(() => {
     fetch('/api/health')
-      .then(res => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json();
+      })
       .then(setData)
-      .catch(console.error);
+      .catch(() => setFailed(true));
   }, []);
 
+  const up = data?.status === 'UP';
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-      <Card className="p-6 border-none shadow-xl shadow-blue-500/5 bg-background/50 backdrop-blur-xl group hover:shadow-blue-500/10 transition-all">
+    <section aria-label="Stare sistem" className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <Card className="p-5">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-500 group-hover:scale-110 transition-transform">
-            <Zap className="w-6 h-6" />
-          </div>
+          <FileText className="h-6 w-6 text-primary" aria-hidden="true" />
           <div>
-            <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">{t.active_posts}</p>
-            <p className="text-3xl font-black">{data?.postsCount ?? '...'}</p>
+            <p className="text-sm font-semibold text-muted-foreground">{t.active_posts}</p>
+            <p className="text-3xl font-bold">{data?.postsCount ?? (failed ? '—' : '…')}</p>
           </div>
         </div>
       </Card>
 
-      <Card className="p-6 border-none shadow-xl shadow-emerald-500/5 bg-background/50 backdrop-blur-xl group hover:shadow-emerald-500/10 transition-all">
+      <Card className="p-5">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 group-hover:scale-110 transition-transform">
-            <Activity className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">{t.system_health}</p>
-            <p className="text-3xl font-black">{data?.status === 'UP' ? t.status_active : t.status_inactive || 'Deconectat'}</p>
+          <Activity className="h-6 w-6 text-primary" aria-hidden="true" />
+          <div aria-live="polite">
+            <p className="text-sm font-semibold text-muted-foreground">{t.system_health}</p>
+            <p className="text-3xl font-bold">{data ? (up ? t.status_active : t.status_inactive) : failed ? t.status_inactive : '…'}</p>
           </div>
         </div>
       </Card>
-
-      <Card className="p-6 border-none shadow-xl shadow-amber-500/5 bg-background/50 backdrop-blur-xl group hover:shadow-amber-500/10 transition-all">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-500 group-hover:scale-110 transition-transform">
-            <Database className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-sm font-bold text-muted-foreground uppercase tracking-wider">{t.visitors}</p>
-            <p className="text-3xl font-black">342</p>
-          </div>
-        </div>
-      </Card>
-    </div>
+    </section>
   );
 }

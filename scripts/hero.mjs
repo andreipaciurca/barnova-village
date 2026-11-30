@@ -5,7 +5,7 @@ import sharp from 'sharp';
 const src = process.argv[2];
 if (!src) { console.error('usage: node scripts/hero.mjs <image>'); process.exit(1); }
 
-const W = 960, H = Math.round(W * 0.64), CELL = 5;
+const W = 812, H = Math.round(W * 0.64), CELL = 5;
 const base = await sharp(src).resize(W, H, { fit: 'cover' }).greyscale().normalise().blur(0.6).raw().toBuffer({ resolveWithObject: true });
 const { data } = base;
 // Duotone: shadows -> deep blue, lights -> warm yellow; dots darken the mids.

@@ -1,11 +1,14 @@
 'use client'
 
 import { useState, Suspense } from 'react'
+import Link from 'next/link'
 import { getBrowserService } from '@/lib/supabase/services.client'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHeader, CardContent, CardFooter } from '@/components/ui/Card'
-import { Mail, AlertCircle, CheckCircle2, Loader2, ArrowRight } from 'lucide-react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { Card } from '@/components/ui/Card'
+import { Notice } from '@/components/ui/Notice'
+import { inputCls, labelCls } from '@/components/ui/form'
+import { Loader2, ArrowRight } from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
 import { translations } from '@/lib/i18n'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 
@@ -24,124 +27,95 @@ function LoginContent() {
   )
   const [success, setSuccess] = useState(false)
   const [loading, setLoading] = useState(false)
-  const router = useRouter()
   const authService = getBrowserService()
-  
+
   const t = translations.ro.admin.login
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
     setError(null)
 
-    const { error } = await authService.signInWithOtp(email)
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    } else {
-      setSuccess(true)
+    try {
+      const { error } = await authService.signInWithOtp(email.trim())
+      if (error) setError(error.message)
+      else setSuccess(true)
+    } catch {
+      setError('Nu s-a putut trimite linkul. Verifică conexiunea și încearcă din nou.')
+    } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-muted/30 p-6 relative">
-      <div className="absolute top-8 right-8 flex items-center gap-4">
+    <main id="main" className="relative flex min-h-screen items-center justify-center bg-background p-4 text-foreground">
+      <div className="absolute right-4 top-4">
         <ThemeToggle />
       </div>
 
-      <Card className="w-full max-w-md rounded-[2.5rem] overflow-hidden border-none shadow-2xl bg-background">
-        <CardHeader className="pt-12 pb-8 text-center bg-primary/5">
-          <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center text-white text-3xl font-black mx-auto mb-6 shadow-xl shadow-primary/20">
-            B
-          </div>
-          <h1 className="text-3xl font-black tracking-tight">{t.title}</h1>
-          <p className="text-muted-foreground font-medium">{t.subtitle}</p>
-        </CardHeader>
-        
-        <CardContent className="p-8">
+      <Card className="w-full max-w-md p-6 sm:p-8">
+        <h1 className="mb-1 text-2xl font-bold tracking-tight">{t.title}</h1>
+        <p className="mb-6 text-muted-foreground">{t.subtitle}</p>
+
+        <div aria-live="polite">
+          {error ? <Notice kind="error" className="mb-5">{error}</Notice> : null}
           {success ? (
-            <div className="text-center space-y-6 py-4">
-              <div className="w-20 h-20 bg-emerald-500/10 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6">
-                <CheckCircle2 className="w-10 h-10" />
-              </div>
-              <h2 className="text-2xl font-black tracking-tight">{t.success_title}</h2>
-              <p className="text-muted-foreground font-medium">
-                {t.success_msg} <strong>{email}</strong>. 
-                Dă click pe link pentru a intra în dashboard.
-              </p>
-              <Button 
-                variant="outline" 
-                className="w-full rounded-2xl h-14 font-black"
-                onClick={() => setSuccess(false)}
-              >
+            <div className="space-y-4">
+              <Notice kind="success">
+                {t.success_title} {t.success_msg} {email}. Dă click pe link pentru a intra în panou.
+              </Notice>
+              <Button variant="outline" className="w-full" onClick={() => setSuccess(false)}>
                 {t.success_cta}
               </Button>
             </div>
-          ) : (
-            <form onSubmit={handleLogin} className="space-y-6">
-              {error && (
-                <div className="p-4 rounded-2xl bg-destructive/10 text-destructive text-sm font-bold flex items-center gap-3">
-                  <AlertCircle className="w-5 h-5" />
-                  {error}
-                </div>
-              )}
-              
-              <div className="space-y-2">
-                <label className="text-xs font-black uppercase tracking-widest text-muted-foreground ml-1">{t.label_email}</label>
-                <div className="relative">
-                  <Mail className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-14 pr-6 py-4 rounded-2xl bg-muted/50 border-none focus:ring-2 focus:ring-primary/50 transition-all font-semibold"
-                    placeholder={t.placeholder}
-                    required
-                  />
-                </div>
-              </div>
+          ) : null}
+        </div>
 
-              <Button 
-                type="submit" 
-                className="w-full h-16 rounded-2xl font-black text-lg gap-3 shadow-xl shadow-primary/20"
-                disabled={loading}
-              >
-                {loading ? (
-                  <Loader2 className="w-6 h-6 animate-spin" />
-                ) : (
-                  <>
-                    {t.btn_send}
-                    <ArrowRight className="w-5 h-5" />
-                  </>
-                )}
-              </Button>
-            </form>
-          )}
-        </CardContent>
+        {!success ? (
+          <form onSubmit={handleLogin} className="space-y-5">
+            <div>
+              <label htmlFor="email" className={labelCls}>{t.label_email}</label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={inputCls}
+                placeholder={t.placeholder}
+                autoComplete="email"
+                required
+              />
+            </div>
+            <Button type="submit" size="lg" className="w-full gap-2" disabled={loading} aria-busy={loading}>
+              {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : null}
+              {t.btn_send}
+              {!loading ? <ArrowRight className="h-5 w-5" aria-hidden="true" /> : null}
+            </Button>
+          </form>
+        ) : null}
 
-        <CardFooter className="pb-8 justify-center">
-          <button 
-            onClick={() => router.push(`/`)}
-            className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors flex items-center gap-2"
-          >
-            <ArrowRight className="w-3 h-3 rotate-180" />
+        <div className="mt-6 border-t border-border pt-4">
+          <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4">
             {t.back_to_site}
-          </button>
-        </CardFooter>
+          </Link>
+        </div>
       </Card>
-    </div>
+    </main>
   )
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-muted/30 p-6">
-        <Loader2 className="w-12 h-12 animate-spin text-primary" />
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-background p-4">
+          <p role="status" className="flex items-center gap-3 text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Se încarcă...
+          </p>
+        </main>
+      }
+    >
       <LoginContent />
     </Suspense>
   )

@@ -1,3 +1,14 @@
+-- 0. Lista adminilor (trebuie să existe înaintea politicilor)
+create table public.admins (
+  email text primary key check (email = lower(email))
+);
+alter table public.admins enable row level security;
+create or replace function public.is_admin()
+returns boolean language sql security definer stable set search_path = public
+as $$ select exists (select 1 from public.admins where email = lower(coalesce(auth.jwt() ->> 'email', ''))); $$;
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to authenticated;
+-- Adaugă primul admin: insert into public.admins (email) values ('email@exemplu.ro');
 -- 1. Tabelul pentru postări
 create table public.posts (
   id uuid default gen_random_uuid() primary key,
@@ -22,10 +33,11 @@ create policy "Anyone can view published posts"
   on public.posts for select
   using ( status = 'published' );
 
--- Doar utilizatorii autentificați pot face orice altceva
-create policy "Authenticated users can manage posts"
+-- Doar adminii (tabelul public.admins, vezi migrarea 20261130_admin_allowlist.sql) pot face orice altceva
+create policy "Admins can manage posts"
   on public.posts for all
-  using ( auth.role() = 'authenticated' );
+  using ( public.is_admin() )
+  with check ( public.is_admin() );
 
 -- 4. Funcție pentru actualizarea automată a 'updated_at'
 create or replace function public.handle_updated_at()
@@ -56,9 +68,10 @@ create policy "Anyone can view site settings"
   on public.site_settings for select
   using ( true );
 
-create policy "Authenticated users can manage site settings"
+create policy "Admins can manage site settings"
   on public.site_settings for all
-  using ( auth.role() = 'authenticated' );
+  using ( public.is_admin() )
+  with check ( public.is_admin() );
 
 -- Trigger pentru updated_at
 create trigger set_site_settings_updated_at

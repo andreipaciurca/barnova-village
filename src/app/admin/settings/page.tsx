@@ -55,6 +55,7 @@ export default async function AdminSettingsPage({
 
     if (!result.error) {
       revalidatePath('/admin/settings')
+      revalidatePath('/')
       redirect(`/admin/settings?success=true`)
     } else {
       redirect(`/admin/settings?error=true`)
@@ -78,6 +79,7 @@ export default async function AdminSettingsPage({
 
     if (!result.error) {
       revalidatePath('/admin/settings')
+      revalidatePath('/')
       redirect(`/admin/settings?success=true`)
     } else {
       redirect(`/admin/settings?error=true`)

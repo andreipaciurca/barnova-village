@@ -5,7 +5,7 @@ import { getBrowserService } from '@/lib/supabase/services.client'
 import { Button } from '@/components/ui/Button'
 import { Card, CardHeader, CardContent, CardFooter } from '@/components/ui/Card'
 import { Mail, AlertCircle, CheckCircle2, Loader2, ArrowRight } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { translations } from '@/lib/i18n'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 
@@ -13,7 +13,15 @@ export const dynamic = 'force-dynamic'
 
 function LoginContent() {
   const [email, setEmail] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const params = useSearchParams()
+  const callbackError = params.get('error')
+  const [error, setError] = useState<string | null>(
+    callbackError === 'forbidden'
+      ? 'Acest cont nu are drept de administrare.'
+      : callbackError
+        ? 'Autentificarea a eșuat. Cereți un link nou.'
+        : null,
+  )
   const [success, setSuccess] = useState(false)
   const [loading, setLoading] = useState(false)
   const router = useRouter()

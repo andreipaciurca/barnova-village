@@ -33,8 +33,8 @@ interface HealthData {
   status: string;
   timestamp: string;
   version: string;
-  uptime: number;
-  memoryUsage: {
+  uptime?: number;
+  memoryUsage?: {
     rss: number;
     heapTotal: number;
     heapUsed: number;
@@ -44,14 +44,14 @@ interface HealthData {
     vercel: {
       connected: boolean;
       environment: string;
-      logsUrl: string | null;
+      logsUrl?: string | null;
     };
     supabase: {
       status: string;
-      logsUrl: string;
+      logsUrl?: string;
     };
   };
-  monitoring: {
+  monitoring?: {
     vercelDashboard: string;
     supabaseDashboard: string;
   };
@@ -201,7 +201,7 @@ export default function HealthPage() {
               <Clock className="w-5 h-5 text-blue-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-4xl font-black mb-4">{data ? formatUptime(data.uptime) : '0z 0o 0m'}</div>
+              <div className="text-4xl font-black mb-4">{data ? data.uptime !== undefined ? formatUptime(data.uptime) : '—' : '0z 0o 0m'}</div>
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs font-bold">
                   <span className="text-muted-foreground">Disponibilitate API</span>
@@ -221,16 +221,16 @@ export default function HealthPage() {
               <Cpu className="w-5 h-5 text-amber-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-4xl font-black mb-4">{data ? formatMemory(data.memoryUsage.rss) : '0.00 MB'}</div>
+              <div className="text-4xl font-black mb-4">{data ? data.memoryUsage ? formatMemory(data.memoryUsage.rss) : '—' : '0.00 MB'}</div>
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs font-bold">
                   <span className="text-muted-foreground">Heap Used</span>
-                  <span className="text-muted-foreground">{data ? formatMemory(data.memoryUsage.heapUsed) : '0 MB'}</span>
+                  <span className="text-muted-foreground">{data ? data.memoryUsage ? formatMemory(data.memoryUsage.heapUsed) : '—' : '0 MB'}</span>
                 </div>
                 <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
                   <div 
                     className="bg-amber-500 h-full transition-all duration-1000 ease-out" 
-                    style={{ width: data ? `${(data.memoryUsage.heapUsed / data.memoryUsage.heapTotal) * 100}%` : '0%' }}
+                    style={{ width: data ? `${data.memoryUsage ? (data.memoryUsage.heapUsed / data.memoryUsage.heapTotal) * 100 : 0}%` : '0%' }}
                   />
                 </div>
               </div>
@@ -295,7 +295,7 @@ export default function HealthPage() {
               <CardContent>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Link 
-                    href={data?.monitoring.vercelDashboard || '#'} 
+                    href={data?.monitoring?.vercelDashboard || '#'} 
                     target="_blank"
                     className="group p-6 rounded-3xl bg-muted/50 border border-border/50 hover:bg-background hover:border-primary/50 transition-all duration-300"
                   >
@@ -308,7 +308,7 @@ export default function HealthPage() {
                   </Link>
 
                   <Link 
-                    href={data?.monitoring.supabaseDashboard || '#'} 
+                    href={data?.monitoring?.supabaseDashboard || '#'} 
                     target="_blank"
                     className="group p-6 rounded-3xl bg-muted/50 border border-border/50 hover:bg-background hover:border-primary/50 transition-all duration-300"
                   >

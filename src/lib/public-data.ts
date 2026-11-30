@@ -40,3 +40,16 @@ export async function getFeatureSettings(): Promise<Record<string, unknown>> {
   const { data } = await client.from('site_settings').select('value').eq('id', 'features').maybeSingle();
   return (data?.value as Record<string, unknown> | undefined) ?? {};
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A published post by slug, or by id for rows that have no usable slug. */
+export async function getPublishedPost(slugOrId: string): Promise<PublicPost | null> {
+  const client = publicClient();
+  if (!client) return null;
+  const bySlug = await client.from('posts').select('*').eq('status', 'published').eq('slug', slugOrId).maybeSingle();
+  if (bySlug.data) return bySlug.data as PublicPost;
+  if (!UUID.test(slugOrId)) return null;
+  const byId = await client.from('posts').select('*').eq('status', 'published').eq('id', slugOrId).maybeSingle();
+  return (byId.data as PublicPost | null) ?? null;
+}

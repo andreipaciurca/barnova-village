@@ -41,6 +41,8 @@ export class SupabaseService implements IAuthService, IPostService, ISettingsSer
     return await this.client.auth.signInWithOtp({
       email,
       options: {
+        // Only existing accounts get a link: no self-service sign-up.
+        shouldCreateUser: false,
         emailRedirectTo: `${siteUrl}/auth/callback`,
       },
     })

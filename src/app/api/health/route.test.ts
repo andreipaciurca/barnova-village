@@ -34,8 +34,11 @@ describe('Health API', () => {
     expect(data.version).toBe('1.2.1');
     expect(data.services.vercel.connected).toBe(false);
     expect(data.services.supabase.status).toBe('connected');
-    expect(data.services.supabase.logsUrl).toBeDefined();
-    expect(data.monitoring.vercelDashboard).toBe('https://vercel.com/dashboard');
+    // Anonymous callers never see internals.
+    expect(data.memoryUsage).toBeUndefined();
+    expect(data.uptime).toBeUndefined();
+    expect(data.monitoring).toBeUndefined();
+    expect(data.services.supabase.logsUrl).toBeUndefined();
   });
 
   it('detects Vercel environment', async () => {
@@ -69,6 +72,7 @@ describe('Health API', () => {
     const response = await GET();
     const data = await response.json();
 
-    expect(data.services.supabase.status).toBe('error: Database error');
+    expect(data.services.supabase.status).toBe('error');
+    expect(JSON.stringify(data)).not.toContain('Database error');
   });
 });

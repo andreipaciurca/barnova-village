@@ -10,8 +10,7 @@ export async function GET() {
       council_size: adminData.councilMembers.length,
       verified_members: adminData.councilMembers.filter(m => m.isVerified).length + 
                        (adminData.mayorVerified ? 1 : 0) + 
-                       (adminData.viceMayorVerified ? 1 : 0),
-      last_updated: new Date().toISOString()
+                       (adminData.viceMayorVerified ? 1 : 0)
     };
 
     return NextResponse.json(stats, { status: 200 });

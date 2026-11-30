@@ -1,6 +1,7 @@
 import Parser from 'rss-parser';
 import { cache } from 'react';
 import { getPublishedPosts } from '@/lib/public-data';
+import { postPath } from '@/lib/site';
 
 export type NewsItem = {
   title: string;
@@ -48,7 +49,7 @@ export const getNewsFeed = cache(async function (): Promise<NewsItem[]> {
   try {
     internal = (await getPublishedPosts(LIMIT)).map((p) => ({
       title: toPlainText(p.title),
-      link: `/posts/${p.slug || p.id}`,
+      link: postPath(p),
       pubDate: p.published_at || p.created_at,
       contentSnippet: snippet(toPlainText(p.excerpt || p.content)),
       source: 'supabase' as const,

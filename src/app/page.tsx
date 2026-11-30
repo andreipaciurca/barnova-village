@@ -145,7 +145,7 @@ export default async function Home() {
           <div className="wrap">
             <h2 id="h-comuna">Satele comunei și scurt istoric</h2>
             <p className="lede">Comuna Bârnova are șase sate, la sud de municipiul Iași.</p>
-            <VillageMap />
+            <VillageMap sarcastic={isSarcastic} />
             <div className="history">
               <h3>Pe scurt</h3>
               <ul>

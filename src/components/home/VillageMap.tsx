@@ -2,7 +2,7 @@ import { MAP_BOUNDARY, MAP_ROADS_MAJOR, MAP_ROADS_MINOR } from '@/lib/map-data';
 
 // Positions are real coordinates (OpenStreetMap), drawn to scale: 1 degree of latitude = 111 km,
 // 1 degree of longitude = 75.6 km at this latitude. No external requests.
-interface Village { name: string; lat: number; lon: number; note?: string; seat?: boolean; labelLeft?: boolean; labelAbove?: boolean }
+interface Village { name: string; lat: number; lon: number; note?: string; joke?: string; seat?: boolean; labelLeft?: boolean; labelAbove?: boolean }
 
 const VILLAGES: Village[] = [
   { name: 'Bârnova', lat: 47.0819, lon: 27.6212, seat: true, note: 'Reședința comunei. Aici se află Mănăstirea Bârnova.' },
@@ -10,7 +10,7 @@ const VILLAGES: Village[] = [
   { name: 'Păun', lat: 47.094, lon: 27.6782, labelLeft: true, note: 'Aici se desparte DJ248D de DN24, drumul spre Vaslui.' },
   { name: 'Pietrăria', lat: 47.0866, lon: 27.638, note: 'Aici se află Mănăstirea „Piatra Sfântă”.' },
   { name: 'Todirel', lat: 47.0676, lon: 27.6118 },
-  { name: 'Vișan', lat: 47.1132, lon: 27.6091 },
+  { name: 'Vișan', lat: 47.1132, lon: 27.6091, joke: 'Aici zvonurile ajung mai repede decât asfaltul. Întrebați la primărie și cereți documentele publice.' },
 ];
 
 const VB = { x: -170, y: -120, w: 900, h: 1140 };
@@ -23,7 +23,8 @@ const y = (lat: number) => Math.round((LAT1 - lat) * PX_LAT);
 
 const summary = `Schemă a comunei Bârnova, cu cele ${VILLAGES.length} sate: ${VILLAGES.map((v) => v.name).join(', ')}.`;
 
-export function VillageMap() {
+/** `sarcastic` adds the tongue-in-cheek lines; they are jokes and never claim facts about anyone. */
+export function VillageMap({ sarcastic = false }: { sarcastic?: boolean }) {
   return (
     <div className="map-block">
       <figure className="map">
@@ -84,6 +85,7 @@ export function VillageMap() {
           <li key={v.name}>
             <strong>{v.name}</strong>
             {v.note && <span>{v.note}</span>}
+            {sarcastic && v.joke && <span>{v.joke}</span>}
           </li>
         ))}
       </ul>

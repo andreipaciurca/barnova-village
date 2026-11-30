@@ -33,7 +33,7 @@ export default async function PostPage({ params }: Params) {
   const [post, settings] = await Promise.all([getPublishedPost(slug), getFeatureSettings()]);
   if (!post) notFound();
 
-  const isSarcastic = settings.sarcastic_mode === true;
+  const isSarcastic = settings.sarcastic_mode !== false;
   const date = new Date(post.published_at || post.created_at);
   const paragraphs = (post.content || post.excerpt || '').split(/\n{2,}/).map((p) => toPlainText(p)).filter(Boolean);
 

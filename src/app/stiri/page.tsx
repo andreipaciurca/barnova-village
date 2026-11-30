@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default async function AllNews() {
   const [news, settings] = await Promise.all([getNewsFeed(ALL_NEWS_LIMIT), getFeatureSettings()]);
-  const isSarcastic = settings.sarcastic_mode === true;
+  const isSarcastic = settings.sarcastic_mode !== false;
   const t = getCopy(isSarcastic);
 
   return (

@@ -25,7 +25,7 @@ export default async function Home() {
     getFeatureSettings(),
   ]);
 
-  const isSarcastic = settings.sarcastic_mode === true;
+  const isSarcastic = settings.sarcastic_mode !== false;
   const t = getCopy(isSarcastic);
 
   const parties = new Map<string, string[]>();

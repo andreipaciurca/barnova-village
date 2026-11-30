@@ -122,7 +122,7 @@ execute function public.handle_updated_at();
 insert into public.site_settings (id, value)
 values 
   ('general', '{"site_name": "Bârnova Village", "site_description": "Portalul oficial al comunei Bârnova", "contact_email": "contact@primariabarnova.ro"}'::jsonb),
-  ('features', '{"show_news": true, "show_weather": false, "show_stats": true, "sarcastic_mode": false}'::jsonb)
+  ('features', '{"show_news": true, "show_weather": false, "show_stats": true, "sarcastic_mode": true}'::jsonb)
 on conflict (id) do nothing;
 
 -- Patch atomic pentru setări (vezi migrarea 20261202_atomic_settings_and_slugs.sql)

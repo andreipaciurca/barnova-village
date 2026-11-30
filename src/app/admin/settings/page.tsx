@@ -128,7 +128,7 @@ export default async function AdminSettingsPage({
                 </label>
                 <label className={toggleRow}>
                   <span className="font-semibold">{t.features.sarcastic_mode}</span>
-                  <input name="sarcastic_mode" type="checkbox" defaultChecked={featureSettings.sarcastic_mode} className={checkbox} />
+                  <input name="sarcastic_mode" type="checkbox" defaultChecked={featureSettings.sarcastic_mode !== false} className={checkbox} />
                 </label>
               </fieldset>
               <SubmitButton className="w-full">{t.save}</SubmitButton>

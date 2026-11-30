@@ -12,6 +12,7 @@ import { translations } from '@/lib/i18n';
 
 interface HealthData {
   status: string;
+  postsCount?: number;
   timestamp: string;
   version: string;
   uptime?: number;
@@ -155,19 +156,20 @@ export default function HealthPage() {
 
         <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
           <Card>
-            <CardHeader><h2 className="text-sm font-semibold text-muted-foreground">{t.uptime}</h2></CardHeader>
+            <CardHeader><h2 className="text-sm font-semibold text-muted-foreground">Stare generală</h2></CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold">{data?.uptime !== undefined ? formatUptime(data.uptime) : '—'}</p>
+              <p className="text-3xl font-bold">{data ? (data.status === 'UP' ? 'Funcționează' : 'Probleme') : '—'}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {data?.timestamp ? `Verificat la ${new Date(data.timestamp).toLocaleString('ro-RO')}` : ''}
+              </p>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader><h2 className="text-sm font-semibold text-muted-foreground">{t.memory}</h2></CardHeader>
+            <CardHeader><h2 className="text-sm font-semibold text-muted-foreground">Articole publicate</h2></CardHeader>
             <CardContent>
-              <p className="text-3xl font-bold">{data?.memoryUsage ? formatMemory(data.memoryUsage.rss) : '—'}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Heap: {data?.memoryUsage ? `${formatMemory(data.memoryUsage.heapUsed)} / ${formatMemory(data.memoryUsage.heapTotal)}` : '—'}
-              </p>
+              <p className="text-3xl font-bold">{data?.postsCount !== undefined ? data.postsCount : '—'}</p>
+              <p className="mt-1 text-sm text-muted-foreground">Din baza de date, în timp real.</p>
             </CardContent>
           </Card>
 
@@ -194,20 +196,41 @@ export default function HealthPage() {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section aria-labelledby="tools">
-            <h2 id="tools" className="mb-3 text-xl font-bold">Instrumente de monitorizare</h2>
-            <ul className="space-y-3">
-              {data?.monitoring?.vercelDashboard ? (
-                <li><ExternalA href={data.monitoring.vercelDashboard}><span className="font-semibold">Vercel</span> · implementări și log-uri</ExternalA></li>
-              ) : null}
-              {data?.monitoring?.supabaseDashboard ? (
-                <li><ExternalA href={data.monitoring.supabaseDashboard}><span className="font-semibold">Supabase</span> · autentificare și bază de date</ExternalA></li>
-              ) : null}
-            </ul>
-            {!data?.monitoring ? <p className="text-muted-foreground">Indisponibil.</p> : null}
+        {data?.uptime !== undefined || data?.memoryUsage || data?.monitoring ? (
+          <section aria-labelledby="diag" className="mb-8">
+            <h2 id="diag" className="mb-3 text-xl font-bold">Diagnoză pentru administratori</h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <Card>
+                <CardHeader><h3 className="text-sm font-semibold text-muted-foreground">{t.uptime}</h3></CardHeader>
+                <CardContent><p className="text-3xl font-bold">{data?.uptime !== undefined ? formatUptime(data.uptime) : '—'}</p></CardContent>
+              </Card>
+              <Card>
+                <CardHeader><h3 className="text-sm font-semibold text-muted-foreground">{t.memory}</h3></CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-bold">{data?.memoryUsage ? formatMemory(data.memoryUsage.rss) : '—'}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Heap: {data?.memoryUsage ? `${formatMemory(data.memoryUsage.heapUsed)} / ${formatMemory(data.memoryUsage.heapTotal)}` : '—'}
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader><h3 className="text-sm font-semibold text-muted-foreground">Instrumente de monitorizare</h3></CardHeader>
+                <CardContent>
+                  <ul className="space-y-3">
+                    {data?.monitoring?.vercelDashboard ? (
+                      <li><ExternalA href={data.monitoring.vercelDashboard}><span className="font-semibold">Vercel</span> · implementări și log-uri</ExternalA></li>
+                    ) : null}
+                    {data?.monitoring?.supabaseDashboard ? (
+                      <li><ExternalA href={data.monitoring.supabaseDashboard}><span className="font-semibold">Supabase</span> · autentificare și bază de date</ExternalA></li>
+                    ) : null}
+                  </ul>
+                </CardContent>
+              </Card>
+            </div>
           </section>
+        ) : null}
 
+        <div className="grid grid-cols-1 gap-6">
           <section aria-labelledby="links">
             <h2 id="links" className="mb-3 text-xl font-bold">Link-uri utile</h2>
             <ul className="space-y-3">

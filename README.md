@@ -98,8 +98,8 @@ Set `NEXT_PUBLIC_*` at build time: `next.config.ts` generates the security heade
 
 ## Sync GitHub, Vercel, Supabase
 
-`.github/workflows/sync.yml`:
-- On push to `master` that touches `supabase/migrations/**`: `supabase db push` applies new migrations, then checks `/api/health` on production. Vercel deploys from Git on its own.
-- Every 3 days: reads the database through `/api/health` (this keeps the free Supabase project from pausing after 7 idle days) and fails if local and remote migrations differ.
-- Needs one repo secret, `SUPABASE_ACCESS_TOKEN` (create it at supabase.com/dashboard/account/tokens). Without it the migrate step only warns.
-- Migration files must be named `<number>_<name>.sql` and must be safe to run once.
+- Vercel deploys every push to `master` from Git.
+- Supabase's GitHub integration (Settings > Integrations, production branch `master`) applies new files in `supabase/migrations/` on merge. Name them `<number>_<name>.sql` and make them safe to run once.
+- `.github/workflows/sync.yml` runs on every push to `master` and every 3 days. It reads the database through `/api/health`, which keeps the free Supabase project from pausing after 7 idle days, and fails if the site, Vercel or Supabase is down.
+- Optional repo secret `SUPABASE_ACCESS_TOKEN` (supabase.com/dashboard/account/tokens) turns on a check that local and remote migrations match.
+- Repo Actions policy must allow the actions the workflows use (Settings > Actions > General). `Allow local actions only` makes every workflow fail with `startup_failure`.

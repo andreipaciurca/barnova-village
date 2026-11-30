@@ -2,7 +2,6 @@ name: Sincronizare GitHub, Vercel și Supabase
 on:
   push:
     branches: [master]
-    paths: ['supabase/migrations/**']
   schedule:
     # La fiecare 3 zile. Supabase gratuit pune pe pauză proiectele inactive după 7 zile.
     - cron: '17 5 */3 * *'
@@ -20,43 +19,10 @@ env:
   SITE_URL: https://barnova.vercel.app
 
 jobs:
-  migrate:
-    # Aplică migrațiile noi din repo pe baza de date de producție. Vercel se implementează singur din Git.
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Check secret
-        id: secret
-        run: |
-          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
-            echo "::warning::Secretul SUPABASE_ACCESS_TOKEN lipsește. Migrațiile nu au fost aplicate."
-          else
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Apply pending migrations
-        if: steps.secret.outputs.ok == 'true'
-        run: |
-          npx --yes supabase@3.4.0 link --project-ref "$SUPABASE_PROJECT_REF" --yes
-          npx --yes supabase@3.4.0 db push --remote --yes
-      - name: Check production after deploy
-        if: steps.secret.outputs.ok == 'true'
-        run: |
-          # Vercel needs a minute to publish the new build.
-          sleep 90
-          body=$(curl -fsS --retry 5 --retry-delay 20 --retry-all-errors "$SITE_URL/api/health")
-          echo "$body" | grep -q '"status":"UP"' && echo "$body" | grep -q '"status":"connected"'
-
   keepalive:
-    # A real database read through the live site keeps the Supabase project active,
+    # Migrations are applied by the Supabase GitHub integration (Settings > Integrations, production branch master).
+    # This job proves the whole chain works: a real database read through the live site keeps the Supabase project active,
     # and fails loudly if the site, Vercel or Supabase is down.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:

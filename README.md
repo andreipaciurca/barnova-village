@@ -3,8 +3,8 @@
 ![Live Demo](https://img.shields.io/badge/demo-online-brightgreen.svg)
 [![barnova.vercel.app](https://img.shields.io/badge/site-barnova.vercel.app-blue.svg)](https://barnova.vercel.app/)
 ![Build Status](https://github.com/andreipaciurca/barnova-village/actions/workflows/ci.yml/badge.svg)
-![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.3-38B2AC?logo=tailwind-css)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?logo=tailwind-css)
 ![Supabase](https://img.shields.io/badge/Supabase-Backend-emerald?logo=supabase)
 
 Un portal digital modern, rapid și transparent pentru comunitatea din Bârnova. Acest proiect transformă site-ul tradițional al comunei într-o experiență de înaltă performanță folosind **Next.js 15**, **Supabase** și **Tailwind CSS**.
@@ -33,7 +33,7 @@ Inspirat de **demoanaf.ro**, punem la dispoziție următoarele endpoint-uri publ
 ---
 
 ### 🛠️ Tehnologii Utilizate
-- **Frontend**: Next.js 15 (App Router, Turbopack)
+- **Frontend**: Next.js 16 (App Router, Turbopack)
 - **Styling**: Tailwind CSS & Lucide Icons
 - **Backend**: Supabase (PostgreSQL, Auth, Edge Functions)
 - **Deployment**: Vercel (Hobby Tier)
@@ -60,3 +60,14 @@ Acest proiect este construit pentru a oferi cetățenilor acces ușor la informa
 
 ---
 *Creat pentru o comunitate mai bună.*
+
+
+---
+
+### 🎨 Design și arhitectură
+- Pagina principală este un singur scroll continuu: o linie în stânga se umple pe măsură ce derulați, iar lumina de fundal trece de la albastru la verde și galben. Stilurile sunt în `src/app/home.css`, scrise în CSS simplu, fără JavaScript de animație. Efectele de scroll folosesc `animation-timeline` și respectă `prefers-reduced-motion`.
+- Pagina `/` este prerenderată și reîmprospătată la 5 minute (`revalidate = 300`). Datele publice se citesc cu un client Supabase fără cookie-uri (`src/lib/public-data.ts`).
+- Textele din feed-ul RSS sunt tratate ca nesigure: se afișează doar ca text simplu și doar linkuri `http(s)`.
+- Doar utilizatorii autentificați pot schimba setările site-ului (`POST /api/v1/settings` returnează 401 altfel). Comutatorul pentru modul sarcastic apare doar după autentificare.
+- Imaginea principală (`public/hero.webp`) se generează cu `node scripts/hero.mjs <imagine>`.
+- Dependențele se actualizează săptămânal prin Dependabot, iar pull request-urile non-majore se îmbină automat doar după ce job-ul `verify` trece.

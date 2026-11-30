@@ -10,6 +10,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
+  // The public home page is prerendered; refreshing a session there would only add cookies and defeat caching.
+  if (request.nextUrl.pathname === '/') return NextResponse.next()
+
   return await updateSession(request)
 }
 

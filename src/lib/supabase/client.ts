@@ -8,7 +8,7 @@ export function createClient() {
     // Return a dummy client during build to avoid errors
     console.warn('Supabase credentials missing. Returning dummy client.')
     return {
-      auth: { signInWithOtp: async () => ({ error: null }) },
+      auth: { signInWithOtp: async () => ({ error: null }), getSession: async () => ({ data: { session: null }, error: null }) },
       from: () => ({ select: () => ({ order: () => ({ limit: () => ({ data: [] }) }) }) })
     } as any
   }

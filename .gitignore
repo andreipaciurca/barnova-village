@@ -41,3 +41,6 @@ test-results/
 
 # Junie
 .junie/
+
+# Build artefacts
+tsconfig.tsbuildinfo

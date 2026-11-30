@@ -1,63 +1,81 @@
 import Parser from 'rss-parser';
 import { cache } from 'react';
-import { getServerService } from '@/lib/supabase/services.server';
+import { getPublishedPosts } from '@/lib/public-data';
 
 export type NewsItem = {
   title: string;
   link: string;
   pubDate: string;
   contentSnippet?: string;
-  source: 'supabase' | 'rss' | 'mock';
+  source: 'supabase' | 'rss';
 };
 
-const parser = new Parser();
+const parser = new Parser({ timeout: 4000 });
 const RSS_FEED_URL = 'https://primariabarnova.ro/feed/';
+const LIMIT = 6;
+
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…', ndash: '–', mdash: '—' };
+
+/** Feed text is untrusted: strip tags, decode entities, render as plain text (never as HTML). */
+export function toPlainText(input: string | undefined | null): string {
+  if (!input) return '';
+  return input
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&([a-z]+);/gi, (m, name) => ENTITIES[name.toLowerCase()] ?? m)
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Only http(s) links from the feed are allowed. */
+export function safeLink(href: string | undefined): string | null {
+  if (!href) return null;
+  try {
+    const url = new URL(href);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function snippet(text: string, max = 150): string {
+  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
+}
 
 export const getNewsFeed = cache(async function (): Promise<NewsItem[]> {
+  let internal: NewsItem[] = [];
   try {
-    // 1. Preluăm postările din Supabase (prioritate maximă)
-    const service = await getServerService();
-    const supabasePosts = await service.getAllPosts();
-    const publishedSupabase = supabasePosts
-      .filter(p => p.status === 'published')
-      .map(p => ({
-        title: p.title,
-        link: `/posts/${p.slug || p.id}`,
-        pubDate: p.published_at || p.created_at,
-        contentSnippet: (p.excerpt || p.content?.substring(0, 150) || '') + '...',
-        source: 'supabase' as const
-      }));
-
-    if (publishedSupabase.length >= 6) {
-      return publishedSupabase.slice(0, 6);
-    }
-
-    // 2. Preluăm din RSS feed (fallback secundar)
-    try {
-      const feed = await parser.parseURL(RSS_FEED_URL);
-      const rssItems = feed.items.map(item => ({
-        title: item.title || '',
-        link: item.link || '',
-        pubDate: item.pubDate || '',
-        contentSnippet: item.contentSnippet?.substring(0, 150) + '...',
-        source: 'rss' as const
-      }));
-
-      // Combinăm și eliminăm duplicatele (bazat pe titlu)
-      const combined = [...publishedSupabase];
-      rssItems.forEach(rss => {
-        if (!combined.some(s => s.title === rss.title)) {
-          combined.push(rss);
-        }
-      });
-
-      return combined.slice(0, 6);
-    } catch (rssError) {
-      console.error('Error fetching RSS feed:', rssError);
-      return publishedSupabase.slice(0, 6);
-    }
+    internal = (await getPublishedPosts(LIMIT)).map((p) => ({
+      title: toPlainText(p.title),
+      link: `/posts/${p.slug || p.id}`,
+      pubDate: p.published_at || p.created_at,
+      contentSnippet: snippet(toPlainText(p.excerpt || p.content)),
+      source: 'supabase' as const,
+    }));
   } catch (error) {
-    console.error('Error in getNewsFeed:', error);
-    return [];
+    console.error('Error reading internal posts:', error);
+  }
+  if (internal.length >= LIMIT) return internal.slice(0, LIMIT);
+
+  try {
+    const feed = await parser.parseURL(RSS_FEED_URL);
+    const combined = [...internal];
+    for (const item of feed.items) {
+      const link = safeLink(item.link);
+      const title = toPlainText(item.title);
+      if (!link || !title || combined.some((n) => n.title === title)) continue;
+      combined.push({
+        title,
+        link,
+        pubDate: item.pubDate || '',
+        contentSnippet: snippet(toPlainText(item.contentSnippet || item.content)),
+        source: 'rss',
+      });
+    }
+    return combined.slice(0, LIMIT);
+  } catch (error) {
+    console.error('Error fetching RSS feed:', error);
+    return internal;
   }
 });

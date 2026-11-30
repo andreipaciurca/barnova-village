@@ -14,6 +14,7 @@ export type NewsItem = {
 const parser = new Parser({ timeout: 4000 });
 const RSS_FEED_URL = 'https://primariabarnova.ro/feed/';
 const LIMIT = 6;
+export const ALL_NEWS_LIMIT = 60;
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…', ndash: '–', mdash: '—' };
 
@@ -48,10 +49,10 @@ function snippet(text: string, max = 150): string {
   return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
 }
 
-export const getNewsFeed = cache(async function (): Promise<NewsItem[]> {
+export const getNewsFeed = cache(async function (limit: number = LIMIT): Promise<NewsItem[]> {
   let internal: NewsItem[] = [];
   try {
-    internal = (await getPublishedPosts(LIMIT)).map((p) => ({
+    internal = (await getPublishedPosts(limit)).map((p) => ({
       title: toPlainText(p.title),
       link: postPath(p),
       pubDate: p.published_at || p.created_at,
@@ -61,7 +62,7 @@ export const getNewsFeed = cache(async function (): Promise<NewsItem[]> {
   } catch (error) {
     console.error('Error reading internal posts:', error);
   }
-  if (internal.length >= LIMIT) return internal.slice(0, LIMIT);
+  if (internal.length >= limit) return internal.slice(0, limit);
 
   try {
     const feed = await parser.parseURL(RSS_FEED_URL);
@@ -78,7 +79,8 @@ export const getNewsFeed = cache(async function (): Promise<NewsItem[]> {
         source: 'rss',
       });
     }
-    return combined.slice(0, LIMIT);
+    // Newest first across both sources.
+    return combined.sort((a, b) => Date.parse(b.pubDate || '') - Date.parse(a.pubDate || '')).slice(0, limit);
   } catch (error) {
     console.error('Error fetching RSS feed:', error);
     return internal;

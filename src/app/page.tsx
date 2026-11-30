@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { getNewsFeed } from '@/lib/news';
 import { getAdministrationData } from '@/lib/administration';
 import { getVillageStats } from '@/lib/stats';
@@ -6,6 +7,7 @@ import { getFeatureSettings } from '@/lib/public-data';
 import { CONTACT, getCopy, navItems } from '@/lib/site';
 import { SiteHeader } from '@/components/home/SiteHeader';
 import { SiteFooter } from '@/components/home/SiteFooter';
+import { NewsList } from '@/components/home/NewsList';
 import { VillageMap } from '@/components/home/VillageMap';
 
 // Prerendered and refreshed every 5 minutes; the admin toggle revalidates on demand.
@@ -13,11 +15,6 @@ export const revalidate = 300;
 
 function titleCase(name: string): string {
   return name.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toUpperCase());
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 export default async function Home() {
@@ -118,23 +115,11 @@ export default async function Home() {
             <h2 id="h-anunturi">{t.news.title}</h2>
             <p className="lede">{t.news.subtitle}</p>
             {news.length > 0 ? (
-              <ol className="news">
-                {news.slice(0, 5).map((item) => (
-                  <li key={item.link}>
-                    <time dateTime={item.pubDate}>{formatDate(item.pubDate)}</time>
-                    <div>
-                      <h3>
-                        <a href={item.link} {...(item.source === 'rss' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{item.title}</a>
-                      </h3>
-                      {item.contentSnippet && <p>{item.contentSnippet}</p>}
-                    </div>
-                  </li>
-                ))}
-              </ol>
+              <NewsList items={news.slice(0, 5)} />
             ) : (
               <p className="empty">Nu există anunțuri disponibile momentan. Le găsiți pe site-ul primăriei.</p>
             )}
-            <p className="more"><a href={CONTACT.officialSite} target="_blank" rel="noopener noreferrer">{t.news.view_all}</a></p>
+            <p className="more"><Link href="/stiri">{t.news.view_all}</Link></p>
           </div>
         </section>
 

@@ -1,3 +1,5 @@
+import { MAP_BOUNDARY, MAP_ROADS_MAJOR, MAP_ROADS_MINOR } from '@/lib/map-data';
+
 // Positions are real coordinates (OpenStreetMap), drawn to scale: 1 degree of latitude = 111 km,
 // 1 degree of longitude = 75.6 km at this latitude. No external requests.
 interface Village { name: string; lat: number; lon: number; note?: string; seat?: boolean; labelLeft?: boolean; labelAbove?: boolean }
@@ -11,8 +13,7 @@ const VILLAGES: Village[] = [
   { name: 'Vișan', lat: 47.1132, lon: 27.6091 },
 ];
 
-const W = 800;
-const H = 780;
+const VB = { x: -170, y: -120, w: 900, h: 1140 };
 const LON0 = 27.595;
 const LAT1 = 47.12;
 const PX_LON = 8000;
@@ -26,16 +27,20 @@ export function VillageMap() {
   return (
     <div className="map-block">
       <figure className="map">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}>
+        <svg viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`} role="img" aria-label={summary}>
           <defs>
-            <pattern id="grila" width="100" height="100" patternUnits="userSpaceOnUse">
-              <path d="M100 0H0V100" fill="none" stroke="var(--line)" strokeWidth="1" />
+            <pattern id="grila" width="106" height="106" patternUnits="userSpaceOnUse">
+              <path d="M106 0H0V106" fill="none" stroke="var(--line)" strokeWidth="1" opacity="0.6" />
             </pattern>
           </defs>
-          <rect width={W} height={H} fill="var(--surface)" />
-          <rect width={W} height={H} fill="url(#grila)" />
+          <rect x={VB.x} y={VB.y} width={VB.w} height={VB.h} fill="var(--surface)" />
+          <rect x={VB.x} y={VB.y} width={VB.w} height={VB.h} fill="url(#grila)" />
+          <path d={MAP_BOUNDARY} fill="var(--tint)" stroke="var(--primary)" strokeWidth="3" strokeDasharray="12 8" strokeLinejoin="round" />
+          <path d={MAP_ROADS_MINOR} fill="none" stroke="var(--muted)" strokeWidth="2" opacity="0.55" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={MAP_ROADS_MAJOR} fill="none" stroke="var(--accent-road, #e0a800)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={MAP_ROADS_MAJOR} fill="none" stroke="var(--ink)" strokeWidth="1" opacity="0.5" strokeLinecap="round" strokeLinejoin="round" />
           {/* 1 km scale bar */}
-          <g transform={`translate(40 ${H - 36})`}>
+          <g transform={`translate(-130 ${VB.y + VB.h - 40})`}>
             <path d={`M0 0H${Math.round(PX_LON / 75.6 * 1)}M0 -6V6M${Math.round(PX_LON / 75.6)} -6V6`} stroke="var(--ink)" strokeWidth="2" fill="none" />
             <text x={Math.round(PX_LON / 75.6) + 10} y="5" fill="var(--ink)" fontSize="18">1 km</text>
           </g>
@@ -64,13 +69,13 @@ export function VillageMap() {
               </g>
             );
           })}
-          <g transform="translate(750 60)" fill="var(--ink)" textAnchor="middle">
+          <g transform="translate(670 -60)" fill="var(--ink)" textAnchor="middle">
             <path d="M0 -26L9 0H-9Z" />
             <text y="26" fontSize="18" fontWeight="600">N</text>
           </g>
         </svg>
         <figcaption>
-          Poziții după OpenStreetMap, desenate la scară. Schema nu arată limitele administrative.{' '}
+          Poziții după OpenStreetMap, desenate la scară. Linia punctată este limita comunei; liniile groase sunt drumurile principale.{' '}
           <a href="https://www.openstreetmap.org/?mlat=47.0819&mlon=27.6212#map=13/47.0819/27.6212" target="_blank" rel="noopener noreferrer">Deschide harta completă</a>.
         </figcaption>
       </figure>

@@ -80,6 +80,8 @@ Admin rights come only from the `admins` table, read through the SQL function `i
 2. Add the admin emails to the `admins` table (see the migration comments).
 3. Then deploy.
 
+Then run, in order, `supabase/migrations/20261201_posts_integrity.sql` and `supabase/migrations/20261202_atomic_settings_and_slugs.sql`. The last one rewrites any legacy slug that is not lowercase `a-z0-9-` (an id prefix keeps them unique), validates the slug constraint, and adds the atomic `merge_settings()` function that the settings forms call. Old URLs of rewritten slugs stop working.
+
 ### Environment variables
 - `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL (also added to the CSP `connect-src` at build time).
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY`: public key.

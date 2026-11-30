@@ -163,7 +163,8 @@ Drepturile de admin vin exclusiv din tabelul `admins`, citit prin funcția SQL `
 
 1. **ÎNAINTE de deploy**, rulați `supabase/migrations/20261130_admin_allowlist.sql` în `SQL Editor` din Supabase. Fără ea, codul nou nu găsește `is_admin()` și nimeni nu mai poate intra în admin.
 2. Adăugați adresele administratorilor în tabelul `admins` (instrucțiunile sunt în comentariile migrării).
-3. Abia apoi faceți deploy.
+3. Rulați, în ordine, `supabase/migrations/20261201_posts_integrity.sql` și `supabase/migrations/20261202_atomic_settings_and_slugs.sql`. A doua rescrie sluguri vechi care nu respectă formatul (a-z, 0-9, cratime), validează constrângerea și adaugă funcția atomică `merge_settings()` folosită de formularele de setări. Linkurile vechi ale sluguri rescrise nu mai funcționează.
+4. Abia apoi faceți deploy.
 
 ## Variabile de mediu
 

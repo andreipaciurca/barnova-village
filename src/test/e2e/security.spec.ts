@@ -40,3 +40,8 @@ test('robots.txt and sitemap.xml are served', async ({ request }) => {
   expect(sitemap.status()).toBe(200)
   expect(await sitemap.text()).toContain('<urlset')
 })
+
+test('revalidate API rejects anonymous callers', async ({ request }) => {
+  const response = await request.post('/api/revalidate', { data: { paths: [] } })
+  expect(response.status()).toBe(401)
+})

@@ -19,8 +19,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid setting' }, { status: 400 });
     }
 
-    const currentFeatures = await service.getSettings('features');
-    const result = await service.updateSettings('features', { ...currentFeatures, [key]: value });
+    const result = await service.patchSettings('features', { [key]: value });
     if (result.error) {
       return NextResponse.json({ error: 'Update rejected' }, { status: 403 });
     }

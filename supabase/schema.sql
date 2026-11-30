@@ -124,3 +124,19 @@ values
   ('general', '{"site_name": "Bârnova Village", "site_description": "Portalul oficial al comunei Bârnova", "contact_email": "contact@primariabarnova.ro"}'::jsonb),
   ('features', '{"show_news": true, "show_weather": false, "show_stats": true, "sarcastic_mode": false}'::jsonb)
 on conflict (id) do nothing;
+
+-- Patch atomic pentru setări (vezi migrarea 20261202_atomic_settings_and_slugs.sql)
+create or replace function public.merge_settings(p_id text, p_patch jsonb)
+returns void
+language sql
+security invoker
+set search_path = public
+as $$
+  insert into public.site_settings (id, value, updated_at)
+  values (p_id, p_patch, now())
+  on conflict (id) do update
+    set value = public.site_settings.value || excluded.value,
+        updated_at = now();
+$$;
+revoke all on function public.merge_settings(text, jsonb) from public;
+grant execute on function public.merge_settings(text, jsonb) to authenticated;

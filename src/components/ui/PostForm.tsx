@@ -9,6 +9,7 @@ import { Button } from './Button'
 import { Card } from './Card'
 import { Notice, LiveRegion } from './Notice'
 import { AdminShell } from './AdminShell'
+import { revalidatePublic } from '@/lib/revalidate-client'
 import { hintCls, inputCls, isValidSlug, labelCls, slugify } from './form'
 
 interface Props {
@@ -119,6 +120,7 @@ export function PostForm({ id }: Props) {
         return
       }
 
+      await revalidatePublic([post?.slug, cleanSlug, id])
       router.push(`/admin/posts?saved=${editing ? 'updated' : 'created'}`)
       router.refresh()
     } catch (err) {
@@ -250,7 +252,7 @@ export function PostForm({ id }: Props) {
               </div>
 
               <p className={hintCls}>
-                Pagina publică se actualizează în cel mult 5 minute după salvare.
+                Pagina publică se actualizează imediat după salvare.
               </p>
 
               <Button type="submit" size="lg" className="w-full gap-2" disabled={saving} aria-busy={saving}>

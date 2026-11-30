@@ -1,5 +1,6 @@
 'use client'
 
+import { revalidatePublic } from '@/lib/revalidate-client'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -14,7 +15,7 @@ import { inputCls, labelCls } from '@/components/ui/form'
 
 export const dynamic = 'force-dynamic'
 
-const REFRESH_NOTE = 'Pagina publică se actualizează în cel mult 5 minute.'
+const REFRESH_NOTE = 'Pagina publică s-a actualizat.'
 
 function PostsContent() {
   const [posts, setPosts] = useState<any[]>([])
@@ -52,10 +53,12 @@ function PostsContent() {
     setIsDeleting(id)
     setMessage(null)
     try {
+      const target = posts.find((x) => x.id === id)
       const { error } = await service.deletePost(id)
       if (error) {
         setMessage({ kind: 'error', text: 'Eroare la ștergere: ' + error.message })
       } else {
+        await revalidatePublic([target?.slug, id])
         setPosts((p) => p.filter((x) => x.id !== id))
         setMessage({ kind: 'success', text: `Postarea a fost ștearsă. ${REFRESH_NOTE}` })
         router.refresh()

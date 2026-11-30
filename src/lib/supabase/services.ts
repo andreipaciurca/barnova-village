@@ -16,6 +16,7 @@ export interface IPostService {
 export interface ISettingsService {
   getSettings(id: string): Promise<any>
   updateSettings(id: string, value: any): Promise<any>
+  patchSettings(id: string, patch: Record<string, unknown>): Promise<any>
 }
 
 @Service()
@@ -77,5 +78,10 @@ export class SupabaseService implements IAuthService, IPostService, ISettingsSer
 
   async updateSettings(id: string, value: any) {
     return await this.client.from('site_settings').upsert({ id, value, updated_at: new Date().toISOString() })
+  }
+
+  /** Atomic merge of keys into a settings row (SQL function merge_settings). */
+  async patchSettings(id: string, patch: Record<string, unknown>) {
+    return await this.client.rpc('merge_settings', { p_id: id, p_patch: patch })
   }
 }

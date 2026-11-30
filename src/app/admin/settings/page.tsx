@@ -32,7 +32,7 @@ async function updateGeneralAction(formData: FormData) {
     redirect('/admin/settings?error=invalid')
   }
 
-  const result = await service.updateSettings('general', { site_name, site_description, contact_email })
+  const result = await service.patchSettings('general', { site_name, site_description, contact_email })
   if (result.error) redirect('/admin/settings?error=save')
 
   revalidatePath('/admin/settings')
@@ -43,7 +43,7 @@ async function updateGeneralAction(formData: FormData) {
 async function updateFeaturesAction(formData: FormData) {
   'use server'
   const { service } = await requireAdmin()
-  const result = await service.updateSettings('features', {
+  const result = await service.patchSettings('features', {
     show_news: formData.get('show_news') === 'on',
     show_stats: formData.get('show_stats') === 'on',
     show_weather: formData.get('show_weather') === 'on',
@@ -80,7 +80,7 @@ export default async function AdminSettingsPage({
         </header>
 
         <div className="mb-6" aria-live="polite">
-          {params.success ? <Notice kind="success">{t.success} Pagina publică se actualizează în cel mult 5 minute.</Notice> : null}
+          {params.success ? <Notice kind="success">{t.success} Pagina publică s-a actualizat.</Notice> : null}
           {params.error ? (
             <Notice kind="error">
               {params.error === 'invalid' ? 'Date invalide: completează toate câmpurile și un email valid.' : t.error}

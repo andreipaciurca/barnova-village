@@ -125,7 +125,7 @@ Pentru a menține site-ul la zi cu cele mai recente informații despre conducere
 
 - **Scraping Conducere**: Extrage automat Primarul, Viceprimarul, Secretarul, membrii Consiliului Local și lista departamentelor din site-ul oficial.
 - **Sincronizare Date Electorale**: Preia și validează rezultatele oficiale de la BEC (Biroul Electoral Central) / AEP pentru a asigura acuratețea datelor pentru alegerile locale 2024.
-- **Automatizare Zilnică**: Un GitHub Action (`.github/workflows/daily-sync.yml`) rulează zilnic la ora 07:00 (ora României) pentru a reîmprospăta aceste date și a menține interfața actualizată.
+- **Automatizare Trimestrială**: Un GitHub Action (`.github/workflows/quarterly-sync.yml`) rulează o dată pe trimestru (1 ian, apr, iul, oct)  pentru a reîmprospăta aceste date și a menține interfața actualizată.
 
 ### Scripturi
 - `npm run dev`: Pornește serverul de dezvoltare la [http://localhost:3000](http://localhost:3000).

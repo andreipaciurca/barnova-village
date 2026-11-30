@@ -1,12 +1,12 @@
-name: Sincronizare Zilnică Date
+name: Sincronizare Trimestrială Date
 on:
   schedule:
-    # Rulează în fiecare zi la ora 04:00 UTC (07:00 ora României)
-    - cron: '0 4 * * *'
+    # Rulează trimestrial: 1 ianuarie, aprilie, iulie, octombrie, la 04:00 UTC
+    - cron: '0 4 1 1,4,7,10 *'
   workflow_dispatch: # Permite rularea manuală
 
 concurrency:
-  group: daily-sync
+  group: quarterly-sync
   cancel-in-progress: false
 
 jobs:

@@ -24,7 +24,7 @@ Inspirat de **demoanaf.ro**, punem la dispoziție următoarele endpoint-uri publ
 
 ### 🚀 Caracteristici Cheie
 - **UI/UX Modern**: Design curat, receptiv, optimizat pentru mobil și desktop.
-- **Date Automatizate**: Scraping zilnic pentru informații despre conducerea locală și departamente.
+- **Date Automatizate**: Scraping trimestrial pentru informații despre conducerea locală și departamente.
 - **Integritate Electorală**: Sincronizare în timp real cu rezultatele oficiale BEC/AEP.
 - **Admin Dashboard**: Portal securizat (Magic Link) pentru gestionarea știrilor și anunțurilor.
 - **Transparență Digitală**: Integrare directă cu surse de date deschise precum `data.gov.ro`.
@@ -37,7 +37,7 @@ Inspirat de **demoanaf.ro**, punem la dispoziție următoarele endpoint-uri publ
 - **Styling**: Tailwind CSS & Lucide Icons
 - **Backend**: Supabase (PostgreSQL, Auth, Edge Functions)
 - **Deployment**: Vercel (Hobby Tier)
-- **Automatizare**: GitHub Actions (Daily Sync)
+- **Automatizare**: GitHub Actions (Sync trimestrial)
 - **Testing**: Vitest & Playwright
 
 ---

@@ -3,6 +3,9 @@
 -- The slug constraint is NOT VALID so legacy rows with odd slugs do not block the migration;
 -- new/updated rows are checked. Fix legacy rows, then: alter table public.posts validate constraint posts_slug_format;
 
+-- Backfill (runs first, before the slug constraint and trigger exist) published rows lacking a date.
+update public.posts set published_at = coalesce(published_at, created_at) where status = 'published' and published_at is null;
+
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'posts_slug_format' and conrelid = 'public.posts'::regclass) then
@@ -40,8 +43,6 @@ before insert or update on public.posts
 for each row
 execute function public.posts_enforce_integrity();
 
--- Backfill published rows lacking a date.
-update public.posts set published_at = coalesce(published_at, created_at) where status = 'published' and published_at is null;
 
 -- Anon sees only published posts (re-asserted idempotently).
 drop policy if exists "Anyone can view published posts" on public.posts;

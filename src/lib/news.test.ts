@@ -21,3 +21,10 @@ describe('safeLink', () => {
     expect(safeLink(undefined)).toBeNull();
   });
 });
+
+describe('toPlainText malformed entities', () => {
+  it('does not throw on out-of-range numeric entities', () => {
+    expect(() => toPlainText('a &#99999999999; b &#xD800; c')).not.toThrow();
+    expect(toPlainText('a &#99999999999; b')).toBe('a b');
+  });
+});

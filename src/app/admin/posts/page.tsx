@@ -14,7 +14,7 @@ import { inputCls, labelCls } from '@/components/ui/form'
 
 export const dynamic = 'force-dynamic'
 
-const REFRESH_NOTE = 'Pagina publică se actualizează în cel mult 60 de secunde.'
+const REFRESH_NOTE = 'Pagina publică se actualizează în cel mult 5 minute.'
 
 function PostsContent() {
   const [posts, setPosts] = useState<any[]>([])

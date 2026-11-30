@@ -9,6 +9,10 @@ import { SiteFooter } from '@/components/home/SiteFooter';
 
 // Freshness: a published, edited or archived post is reflected within a minute.
 export const revalidate = 60;
+// Opt into on-demand ISR for slugs that were not known at build time.
+export async function generateStaticParams() {
+  return [];
+}
 
 type Params = { params: Promise<{ slug: string }> };
 

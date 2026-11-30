@@ -30,11 +30,13 @@ grant execute on function public.is_admin() to authenticated;
 drop policy if exists "Authenticated users can manage posts" on public.posts;
 create policy "Admins can manage posts"
   on public.posts for all
+  to authenticated
   using ( public.is_admin() )
   with check ( public.is_admin() );
 
 drop policy if exists "Authenticated users can manage site settings" on public.site_settings;
 create policy "Admins can manage site settings"
   on public.site_settings for all
+  to authenticated
   using ( public.is_admin() )
   with check ( public.is_admin() );

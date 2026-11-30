@@ -250,7 +250,7 @@ export function PostForm({ id }: Props) {
               </div>
 
               <p className={hintCls}>
-                Pagina publică se actualizează în cel mult 60 de secunde după salvare.
+                Pagina publică se actualizează în cel mult 5 minute după salvare.
               </p>
 
               <Button type="submit" size="lg" className="w-full gap-2" disabled={saving} aria-busy={saving}>

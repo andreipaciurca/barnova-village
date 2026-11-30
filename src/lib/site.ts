@@ -44,5 +44,8 @@ export function navItems(copy: ReturnType<typeof getCopy>) {
 
 /** URL of an internal post. The slug is encoded so it can never change the path. */
 export function postPath(post: { slug?: string | null; id: string }): string {
-  return `/posts/${encodeURIComponent(post.slug || post.id)}`;
+  const slug = post.slug;
+  // Empty or dot-only slugs would be normalised away by browsers; use the id for those rows.
+  const usable = slug && !/^\.+$/.test(slug) ? slug : post.id;
+  return `/posts/${encodeURIComponent(usable)}`;
 }

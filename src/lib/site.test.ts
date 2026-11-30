@@ -14,3 +14,10 @@ describe('postPath', () => {
     expect(postPath({ slug: '', id: 'abc' })).toBe('/posts/abc')
   })
 })
+
+describe('postPath edge cases', () => {
+  it('uses the id for empty or dot-only slugs', () => {
+    expect(postPath({ slug: '..', id: 'abc' })).toBe('/posts/abc');
+    expect(postPath({ slug: '', id: 'abc' })).toBe('/posts/abc');
+  });
+});

@@ -35,9 +35,11 @@ create policy "Anyone can view published posts"
   using ( status = 'published' );
 
 -- Doar adminii (tabelul public.admins, vezi migrarea 20261130_admin_allowlist.sql) pot face orice altceva
+drop policy if exists "Authenticated users can manage posts" on public.posts;
 drop policy if exists "Admins can manage posts" on public.posts;
 create policy "Admins can manage posts"
   on public.posts for all
+  to authenticated
   using ( public.is_admin() )
   with check ( public.is_admin() );
 
@@ -101,9 +103,11 @@ create policy "Anyone can view site settings"
   on public.site_settings for select
   using ( true );
 
+drop policy if exists "Authenticated users can manage site settings" on public.site_settings;
 drop policy if exists "Admins can manage site settings" on public.site_settings;
 create policy "Admins can manage site settings"
   on public.site_settings for all
+  to authenticated
   using ( public.is_admin() )
   with check ( public.is_admin() );
 

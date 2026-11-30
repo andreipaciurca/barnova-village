@@ -80,7 +80,7 @@ export default async function AdminSettingsPage({
         </header>
 
         <div className="mb-6" aria-live="polite">
-          {params.success ? <Notice kind="success">{t.success} Pagina publică se actualizează în cel mult 60 de secunde.</Notice> : null}
+          {params.success ? <Notice kind="success">{t.success} Pagina publică se actualizează în cel mult 5 minute.</Notice> : null}
           {params.error ? (
             <Notice kind="error">
               {params.error === 'invalid' ? 'Date invalide: completează toate câmpurile și un email valid.' : t.error}

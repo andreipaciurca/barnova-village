@@ -29,13 +29,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Scrape Leadership Data
-        timeout-minutes: 5
-        run: npm run scrape:leadership
-
       - name: Fetch BEC Election Data
         timeout-minutes: 5
         run: npm run fetch:bec
+
+      - name: Scrape Leadership Data
+        timeout-minutes: 5
+        run: npm run scrape:leadership
 
       - name: Check for changes
         id: git-check

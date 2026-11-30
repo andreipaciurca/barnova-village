@@ -5,6 +5,10 @@ on:
     - cron: '0 4 * * *'
   workflow_dispatch: # Permite rularea manuală
 
+concurrency:
+  group: daily-sync
+  cancel-in-progress: false
+
 jobs:
   sync-data:
     runs-on: ubuntu-latest
@@ -33,7 +37,8 @@ jobs:
       - name: Check for changes
         id: git-check
         run: |
-          git diff --quiet public/data/leadership.json || echo "changed=true" >> $GITHUB_OUTPUT
+          # The BEC timestamp changes on every run; only real data changes should create a commit.
+          git diff --quiet -I'ultima_actualizare_bec' public/data/leadership.json || echo "changed=true" >> $GITHUB_OUTPUT
 
       - name: Commit and Push changes
         if: steps.git-check.outputs.changed == 'true'
@@ -42,4 +47,7 @@ jobs:
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add public/data/leadership.json
           git commit -m "chore: actualizare automată date conducere [cron]"
-          git push
+          git push || {
+            echo "::error::Push rejected. The master ruleset does not let github-actions[bot] push. Add the bot or a deploy key/PAT to the ruleset bypass list."
+            exit 1
+          }

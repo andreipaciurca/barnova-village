@@ -15,6 +15,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,15 +44,20 @@ jobs:
           # The BEC timestamp changes on every run; only real data changes should create a commit.
           git diff --quiet -I'ultima_actualizare_bec' public/data/leadership.json || echo "changed=true" >> $GITHUB_OUTPUT
 
-      - name: Commit and Push changes
+      - name: Open pull request
         if: steps.git-check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          # master is protected, so the bot never pushes to it. It pushes a fixed branch and opens a PR.
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B chore/quarterly-sync
           git add public/data/leadership.json
           git commit -m "chore: actualizare automată date conducere [cron]"
-          git pull --rebase --autostash origin "$GITHUB_REF_NAME" || true
-          git push || {
-            echo "::error::Push rejected. The master ruleset does not let github-actions[bot] push. Add the bot or a deploy key/PAT to the ruleset bypass list."
-            exit 1
-          }
+          git push --force origin chore/quarterly-sync
+          if [ -z "$(gh pr list --head chore/quarterly-sync --state open --json number --jq '.[0].number')" ]; then
+            gh pr create --base "$GITHUB_REF_NAME" --head chore/quarterly-sync \
+              --title "chore: actualizare trimestrială date conducere" \
+              --body "Date noi din sursele publice (BEC și site-ul primăriei). Verificați diferențele înainte de îmbinare."
+          fi

@@ -179,7 +179,7 @@ Variabilele `NEXT_PUBLIC_*` trebuie setate la build: antetele de securitate (`ne
 
 ## Sincronizare trimestrială
 
-`.github/workflows/quarterly-sync.yml` rulează la 04:00 UTC pe 1 ian, apr, iul și oct (sau manual, din `Actions`). Rulează `scrape:leadership` și `fetch:bec` și face commit în `public/data/leadership.json` doar dacă datele s-au schimbat. Dacă `git push` este respins, adăugați `github-actions[bot]` (sau un PAT) la lista de bypass a ruleset-ului de pe `master`.
+`.github/workflows/quarterly-sync.yml` rulează la 04:00 UTC pe 1 ian, apr, iul și oct (sau manual, din `Actions`). Rulează `scrape:leadership` și `fetch:bec` și dacă datele s-au schimbat, trimite ramura `chore/quarterly-sync` și deschide un pull request; nu scrie niciodată direct în `master`. Activați Settings > Actions > General > „Allow GitHub Actions to create and approve pull requests”. PR-urile deschise cu tokenul implicit nu pornesc CI: închideți și redeschideți PR-ul, sau rulați CI manual, înainte de îmbinare.
 
 ## CI
 

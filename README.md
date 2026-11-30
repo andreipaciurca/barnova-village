@@ -91,7 +91,7 @@ Then run, in order, `supabase/migrations/20261201_posts_integrity.sql` and `supa
 Set `NEXT_PUBLIC_*` at build time: `next.config.ts` generates the security headers then.
 
 ### Quarterly sync
-`.github/workflows/quarterly-sync.yml` runs at 04:00 UTC on 1 Jan, Apr, Jul and Oct (or manually). It commits `public/data/leadership.json` only when data changed. If the push is rejected, add `github-actions[bot]` or a PAT to the `master` ruleset bypass list.
+`.github/workflows/quarterly-sync.yml` runs at 04:00 UTC on 1 Jan, Apr, Jul and Oct (or manually). When data changed, it pushes branch `chore/quarterly-sync` and opens a pull request; master is never pushed to. Enable Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests". PRs opened by the default token do not start CI: close and reopen the PR, or run CI manually, before merging.
 
 ### CI
 `ci.yml` (job `verify`): typecheck, unit tests, `npm audit --audit-level=high`, one `npm run build`, then Playwright e2e on that build. Playwright browsers are cached.

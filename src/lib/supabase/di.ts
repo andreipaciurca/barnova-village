@@ -1,6 +1,5 @@
 import 'reflect-metadata';
 
-const SERVICES_METADATA_KEY = Symbol('services');
 const container = new Map<any, any>();
 
 export function Service() {

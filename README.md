@@ -95,3 +95,11 @@ Set `NEXT_PUBLIC_*` at build time: `next.config.ts` generates the security heade
 
 ### CI
 `ci.yml` (job `verify`): typecheck, unit tests, `npm audit --audit-level=high`, one `npm run build`, then Playwright e2e on that build. Playwright browsers are cached.
+
+## Sync GitHub, Vercel, Supabase
+
+`.github/workflows/sync.yml`:
+- On push to `master` that touches `supabase/migrations/**`: `supabase db push` applies new migrations, then checks `/api/health` on production. Vercel deploys from Git on its own.
+- Every 3 days: reads the database through `/api/health` (this keeps the free Supabase project from pausing after 7 idle days) and fails if local and remote migrations differ.
+- Needs one repo secret, `SUPABASE_ACCESS_TOKEN` (create it at supabase.com/dashboard/account/tokens). Without it the migrate step only warns.
+- Migration files must be named `<number>_<name>.sql` and must be safe to run once.

@@ -6,6 +6,7 @@ import { getFeatureSettings } from '@/lib/public-data';
 import { CONTACT, getCopy, navItems } from '@/lib/site';
 import { SiteHeader } from '@/components/home/SiteHeader';
 import { SiteFooter } from '@/components/home/SiteFooter';
+import { VillageMap } from '@/components/home/VillageMap';
 
 // Prerendered and refreshed every 5 minutes; the admin toggle revalidates on demand.
 export const revalidate = 300;
@@ -152,6 +153,24 @@ export default async function Home() {
                 </div>
               ))}
             </dl>
+          </div>
+        </section>
+
+        <section id="comuna" className="section" aria-labelledby="h-comuna">
+          <div className="wrap">
+            <h2 id="h-comuna">Satele comunei și scurt istoric</h2>
+            <p className="lede">Comuna Bârnova are șase sate, la sud de municipiul Iași.</p>
+            <VillageMap />
+            <div className="history">
+              <h3>Pe scurt</h3>
+              <ul>
+                <li>În trecut, comuna se numea Buciumi. La sfârșitul secolului al XIX-lea avea 2.287 de locuitori, două mănăstiri, patru biserici și trei școli.</li>
+                <li>Mănăstirea Bârnova a fost ctitorită de domnitorul Miron Barnovschi-Movilă. Biserica „Sfântul Gheorghe” datează din 1626–1629. În curtea mănăstirii crește un tei de aproximativ 660 de ani, ales „Arborele Anului” în 2011.</li>
+                <li>După al Doilea Război Mondial, comuna a primit numele Bârnova, iar satul Bucium a fost inclus în Iași.</li>
+                <li>În 1968, Bârnova a devenit comună suburbană a Iașului, cu componența de azi. Din 1989 este subordonată direct județului Iași.</li>
+              </ul>
+              <p className="note">Sursa: Wikipedia, articolele despre comuna și Mănăstirea Bârnova.</p>
+            </div>
           </div>
         </section>
 

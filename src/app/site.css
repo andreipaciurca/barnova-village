@@ -187,3 +187,19 @@ html { scroll-behavior: smooth; scroll-padding-top: 6.5rem; }
   .site a { color: #000; }
   .site a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; }
 }
+
+/* Village map and history */
+.map-block { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+.map { margin: 0; border: 1px solid var(--line); border-radius: 0.75rem; overflow: hidden; background: var(--surface); }
+.map svg { display: block; width: 100%; height: auto; }
+.map figcaption { padding: 0.75rem 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9375rem; }
+.villages { margin: 0; padding: 0; list-style: none; display: grid; }
+.villages li { padding: 0.875rem 0; border-top: 1px solid var(--line); display: grid; gap: 0.125rem; }
+.villages li:last-child { border-bottom: 1px solid var(--line); }
+.villages strong { font-size: 1.125rem; font-weight: 650; }
+.villages span { color: var(--muted); }
+.history { margin-top: clamp(2rem, 4vw, 3rem); max-width: 46rem; }
+.history h3 { margin: 0 0 0.75rem; font-size: 1.25rem; }
+.history ul { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.625rem; }
+@media (max-width: 52rem) { .map-block { grid-template-columns: 1fr; } }
+@media print { .map { break-inside: avoid; } }

@@ -44,3 +44,6 @@ test-results/
 
 # Build artefacts
 tsconfig.tsbuildinfo
+.vercel
+.env*
+supabase/.temp

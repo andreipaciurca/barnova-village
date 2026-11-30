@@ -36,6 +36,7 @@ export function navItems(copy: ReturnType<typeof getCopy>) {
   return [
     { id: 'servicii', label: copy.nav.services },
     { id: 'anunturi', label: copy.nav.rumors },
+    { id: 'comuna', label: 'Sate și istorie' },
     { id: 'conducere', label: copy.nav.admin },
     { id: 'cifre', label: 'Bârnova în cifre' },
     { id: 'contact', label: copy.nav.contact },

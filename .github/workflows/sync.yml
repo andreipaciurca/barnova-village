@@ -28,7 +28,7 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Health through the live site
         run: |
           body=$(curl -fsS --retry 5 --retry-delay 20 --retry-all-errors "$SITE_URL/api/health")

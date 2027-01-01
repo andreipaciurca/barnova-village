@@ -12,9 +12,13 @@
     "nume": "DIMA Radu-Daniel"
   },
   "administrator_public": {
-    "nume": "Daniela Mihaela Riznic"
+    "nume": "Luca Constantin"
   },
   "consiliu_local": [
+    {
+      "nume": "DUMITRU RADU",
+      "partid": "USR"
+    },
     {
       "nume": "RUSU CONSTANTIN-LUCIAN",
       "partid": "PNL"
@@ -24,31 +28,31 @@
       "partid": "PNL"
     },
     {
-      "nume": "LUCA CONSTANTIN-CRISTIAN",
-      "partid": "PNL"
-    },
-    {
-      "nume": "CIOBANU MIRCEA",
-      "partid": "PNL"
-    },
-    {
-      "nume": "LUCA CĂTĂLIN-IONUŢ",
-      "partid": "PNL"
-    },
-    {
-      "nume": "TINCU GEORGEL-DANIEL",
-      "partid": "PSD"
-    },
-    {
-      "nume": "POPA DAN-CONSTANTIN",
-      "partid": "PSD"
+      "nume": "COVALIU LIDIA-CAMELIA",
+      "partid": "PARTIDUL VERDE"
     },
     {
       "nume": "LUCA FĂNICĂ",
       "partid": "PSD"
     },
     {
-      "nume": "VORNICU FLORIN",
+      "nume": "LUCA CONSTANTIN-CRISTIAN",
+      "partid": "PNL,"
+    },
+    {
+      "nume": "COBZARU IONUȚ-CĂTĂLIN",
+      "partid": "USR,"
+    },
+    {
+      "nume": "LUCA CĂTĂLIN-IONUȚ",
+      "partid": "PNL,"
+    },
+    {
+      "nume": "TINCU GEORGEL-DANIEL",
+      "partid": "PSD"
+    },
+    {
+      "nume": "VORNICUL FLORIN",
       "partid": "PSD"
     },
     {
@@ -56,24 +60,20 @@
       "partid": "USR"
     },
     {
-      "nume": "DUMITRU RADU",
-      "partid": "USR"
+      "nume": "CIOBANU MIRCEA",
+      "partid": "PNL"
     },
     {
       "nume": "ȘOȘU GEORGETA-IULIANA",
       "partid": "USR"
     },
     {
-      "nume": "COBZARU IONUȚ-CĂTĂLIN",
-      "partid": "USR"
-    },
-    {
       "nume": "COLOTIN SEBASTIAN",
-      "partid": "S.O.S. ROMÂNIA"
+      "partid": "S"
     },
     {
-      "nume": "COVALIU LIDIA-CAMELIA",
-      "partid": "PARTIDUL VERDE"
+      "nume": "POPA DAN-CONSTANTIN",
+      "partid": "PSD"
     }
   ],
   "servicii_si_departamente": [
@@ -87,7 +87,7 @@
     },
     {
       "nume": "CASIERIE",
-      "info": "Tel mobil: 0766 059 817\nE-mail: registratura@primariabarnova.ro"
+      "info": "Tel mobil: 0766 059 817 E-mail: registratura@primariabarnova.ro"
     },
     {
       "nume": "URBANISM",
@@ -106,7 +106,7 @@
       "info": ""
     },
     {
-      "nume": "SERVICIU VOLUNTAR  PENTRU SITUATII DE URGENTA",
+      "nume": "SERVICIU VOLUNTAR PENTRU SITUATII DE URGENTA",
       "info": ""
     },
     {
